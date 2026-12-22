@@ -1,0 +1,320 @@
+[
+  {
+    "id": "Q01",
+    "token": "81132e8295fbc6731f7b757ffe35541a1031f86a99af6d87e40c1d099b187f4c",
+    "method": "isolated",
+    "answer": [
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "相邻上升沿界定一拍。A 的终点和 C 的两个边沿类型不符，D 跨两拍。"
+  },
+  {
+    "id": "Q02",
+    "token": "281e230b41e33607249f3430b6a830d5496b29972b59aac7d83c6e4ee5ccf584",
+    "method": "isolated",
+    "answer": [
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "接收要求上升沿同时采得 VALID 和 READY 为高。A 边沿不符，B、C 各缺一个高电平。"
+  },
+  {
+    "id": "Q03",
+    "token": "c4887852358eb2776076372c9a90089dcdccc91562891b0782c2f4f6b3b2caa9",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "等待接收时 VALID 必须保持高，DATA 不能切换至下一字。接收端可调整 READY，发送端可改变 TAG。"
+  },
+  {
+    "id": "Q04",
+    "token": "e886b841d89d8081f5a2cb8b633b2546c1195685c03853890125dd95a7904bb5",
+    "method": "isolated",
+    "answer": [
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "DATA 本身为 32 bit。4 bit 是独立 TAG 的宽度，无需从 32 中扣除或加到 32 上。"
+  },
+  {
+    "id": "Q05",
+    "token": "71bc31aec279d62a44e7e4b8be852d8eb885de72304f3144e78b7adaff719bf8",
+    "method": "isolated",
+    "answer": [
+      "B",
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "表头第 2、3 列分别为下限、上限，CLK 行对应 80、120 MHz。表题明确含两端，79 和 121 均越界。"
+  },
+  {
+    "id": "Q06",
+    "token": "2c871f030cd07f59309b029f683d54eed29dea1a9ce8c0f9f553054123fce9a6",
+    "method": "isolated",
+    "answer": [
+      "A"
+    ],
+    "status": "PASS",
+    "reason": "建立和保持时间的下限依次为 2、1 ns。A 均恰好达标，B、D 建立不足，C 保持不足。"
+  },
+  {
+    "id": "Q07",
+    "token": "41c37dbc86e2720c1b17998b4ec326699592edec7b380721fdb67458dbc7ae52",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "B",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "占空比两端 45% 和 55% 都允许，50% 是建议值。运行中禁止停钟，无短暂停钟例外。"
+  },
+  {
+    "id": "Q08",
+    "token": "1f5cf4664fb199c6a397cf924ea83a09a9d2fec07c3d85f28feee155246e50d0",
+    "method": "isolated",
+    "answer": [
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "STAT 的字节偏移明确为 0x14。0x10 属于 CTRL，0x04 和 0x18 均非指定偏移。"
+  },
+  {
+    "id": "Q09",
+    "token": "e6072bc427e89d1a0fa95c7ef180e560948c14ffd11c2dd15f64b430f84716e9",
+    "method": "isolated",
+    "answer": [
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "0x12 除以 4 余 2，虽为 32 bit 仍不对齐。必须返回 ALIGN 且完全不写入，不能部分更新或改报 RANGE。"
+  },
+  {
+    "id": "Q10",
+    "token": "67ece2c7ec31b2966ec9b2bd69031d240e0d1db196566ef64324889fc14e475a",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "EN 可读写但复位为 0。BUSY 只读，写入被忽略且不报错。"
+  },
+  {
+    "id": "Q11",
+    "token": "ead23730c110c9541250224134715ad3490ffb158f902a11925f9e28dbc6ebb5",
+    "method": "isolated",
+    "answer": [
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "写 1 请求清零，但同拍硬件置位优先，更新后 ERR 为 1。MASK 为 0，故 IRQ 同时为 1。"
+  },
+  {
+    "id": "Q12",
+    "token": "30908dcc5191e4cc11692a7691cd20bfd1f8807f398a5bb6f2d32be57860477a",
+    "method": "isolated",
+    "answer": [
+      "B",
+      "C",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "保留位写入必须为零，非零导致整笔写被拒。读回恒零，不能读回先前写入的非零值。"
+  },
+  {
+    "id": "Q13",
+    "token": "96fc5216ccbbee2ef20226c3819c34e55307c3c287cf3d20c73701a660d1c338",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "1 和 16 均在合法闭区间，16 不报越界。0 和 17 均越界，分别测试时都返回 RANGE 并保持复位值 8。"
+  },
+  {
+    "id": "Q14",
+    "token": "e7058540967361a119197d75b0a1e054044d0b39c19dad0efa57a75f6c4816ed",
+    "method": "isolated",
+    "answer": [
+      "A"
+    ],
+    "status": "PASS",
+    "reason": "普通运行时写入仅影响影子值，运行中的 COMMIT 被丢弃。进入空闲后未收到新提交，活动值保持 X。"
+  },
+  {
+    "id": "Q15",
+    "token": "8bddc9b8806d90de3a956c13c14de7cd1a48ee98683aded65c0dacd587b16bd9",
+    "method": "isolated",
+    "answer": [
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "调试态写入立即使 MODE 两值均为 Y。退出后普通运行写 Z 仅改影子值，未提交，故活动值仍为 Y。"
+  },
+  {
+    "id": "Q16",
+    "token": "5442b3aa3ad27de746724ed63a3461e81e18af668e4a4aec3aa9c9eae3e2055c",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "RST_N 低有效，断言异步，释放同步。高有效和异步释放均与定义冲突。"
+  },
+  {
+    "id": "Q17",
+    "token": "3899093fdff67b5e6f54f784c5ef27ec1e381a145e3c8847f833c53dd722bc2f",
+    "method": "isolated",
+    "answer": [
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "第 3 沿才释放内部复位，第 4 沿首次允许接收但 READY 为 0，第 5 沿才满足两信号均高。"
+  },
+  {
+    "id": "Q18",
+    "token": "dbdbb0b66adf8a9c4ba0c8fd9b8b6fe78fcc95dc7dca80e870e93659455edd43",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "两种复位均清空队列。冷复位清空诊断计数器，热复位保留该计数器。"
+  },
+  {
+    "id": "Q19",
+    "token": "ed256d3f18b531cabc47eb9a0c8c2f8a11635f749d65602ec6d0f33f65a9f5b6",
+    "method": "isolated",
+    "answer": [
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "EN 恒为 1，第 2 沿 LOCK 为 0 使连续计数清零，第 3、4 沿才构成首对连续高电平。"
+  },
+  {
+    "id": "Q20",
+    "token": "14ccb79fe6cde6ed150be7e56c3026d9adf14a8070f70c49f00461ffa28f3ab7",
+    "method": "isolated",
+    "answer": [
+      "B",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "清除旧 ERR 为启动前的强制条件，不能带旧错启动。读取 STAT 仅为建议，清错后可跳过读取。"
+  },
+  {
+    "id": "Q21",
+    "token": "af99782de0c9528f28f6ff28420ef0de1ea5e8b8f2874cad637540ebdd4151ff",
+    "method": "isolated",
+    "answer": [
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "空位为 3 时置位，4 和 5 均未达清除阈值，仍为 1。到 6 才清零，序列为 1、1、1、0。"
+  },
+  {
+    "id": "Q22",
+    "token": "5d25f817244dedd1d4c8eb02a69a42d8d88c4ae61f057d825a79bfa50baed104",
+    "method": "isolated",
+    "answer": [
+      "A"
+    ],
+    "status": "PASS",
+    "reason": "拍初已满，出队正常执行，释放的空位要到下一拍才可使用，故本拍禁止入队。"
+  },
+  {
+    "id": "Q23",
+    "token": "dd855443d21a5df7401da3a5b1caf3677c5e5a8fb573d8476d1eca74661b6b48",
+    "method": "isolated",
+    "answer": [
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "空队列同时请求时只执行入队，既不直通也不立即出队，新字在拍末留在队列内。"
+  },
+  {
+    "id": "Q24",
+    "token": "d9c8943f3b2599205979f3fbf07cfae0732efbbe38cab4854f4d279e96b08df2",
+    "method": "isolated",
+    "answer": [
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "三个请求等级不同，紧急优先于实时和后台。仅同级才按到达顺序服务，不存在并列最高。"
+  },
+  {
+    "id": "Q25",
+    "token": "f09d5e489149969ad6b2cc0a4b1ee66244310ada3d74691f3ebd7cccf0faddf7",
+    "method": "isolated",
+    "answer": [
+      "A"
+    ],
+    "status": "PASS",
+    "reason": "前五次等待未达八拍，第 6 沿握手使计数清零。第 7 拍重新计为 1，第 14 拍末才连续等满八拍。"
+  },
+  {
+    "id": "Q26",
+    "token": "1e2e92ff6512ac72a0ffc50e8dea074e81f13073b855f8698b79f51b28283a72",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "B",
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "超时必须撤回请求并记录 TIMEOUT。若选择重试，须至少空等两个完整拍，等两拍合规，等一拍不足。"
+  },
+  {
+    "id": "Q27",
+    "token": "356270909e7788957f083e20b587866b4a70fdcab8a6604837494f2c7d3f3d26",
+    "method": "isolated",
+    "answer": [
+      "B",
+      "C"
+    ],
+    "status": "PASS",
+    "reason": "仅 ERR 为 1 且 MASK 为 0 时 IRQ 高，故 A、D 均不成立。单独改变 MASK 不改变 ERR。"
+  },
+  {
+    "id": "Q28",
+    "token": "b595a418723609c2cd59e2eb6e0ef9fe9c6d307dff3cdfdd872615cb5f756f56",
+    "method": "isolated",
+    "answer": [
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "第一次事件将 254 增至 255，随后两次均饱和保持。既不回绕到 1，也不超出上限或停在 254。"
+  },
+  {
+    "id": "Q29",
+    "token": "5022fd5700dfad27511410ee3b1c8d17d0ff07dbbf9092dc77182d8e44f99f42",
+    "method": "isolated",
+    "answer": [
+      "B"
+    ],
+    "status": "PASS",
+    "reason": "先读 LOW 锁存两半，再读 HIGH 返回锁存高半并解锁。A、D 颠倒次序，C 错把高半当作实时值。"
+  },
+  {
+    "id": "Q30",
+    "token": "18ce714ef2ed3181ca76369195477aec68bd80919e8f422b5b108bd2409395fa",
+    "method": "isolated",
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "status": "PASS",
+    "reason": "维护模式先清零再计本拍一次事件，旧饱和值被清除，结果为 1。MASK 为 1 使 IRQ 为低，不妨碍计数。"
+  }
+]
