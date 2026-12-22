@@ -117,7 +117,105 @@ def check_study(p, folder, origin, qs, check_options, errors):
     second.close()
     p.evaluate("localStorage.clear();sessionStorage.clear()")
     p.reload()
-    print("两题抽一、未答确认与统计、考试与练习续答、跨标签页记录和异常恢复通过")
+    # Multi-document filter regression on bundled 2-doc sample
+    assert p.locator("#documents input[type=checkbox]").count() == 2
+    assert p.inner_text("#docStatus") == "全部"
+    assert p.is_visible("#docAll") and p.is_hidden("#docClear")
+    p.locator('#documents input[type=checkbox][value="补充条款.txt"]').check()
+    assert p.inner_text("#docStatus") == "已选 1 / 2"
+    p.click("#start")
+    assert "当前匹配 0 题" in p.inner_text("#message")
+    p.click("#docAll")
+    assert p.inner_text("#docStatus") == "已选 2 / 2"
+    assert p.is_hidden("#docAll") and p.is_visible("#docClear")
+    p.click("#start")
+    assert p.locator("#nav button").count() == 30
+    p.click("#docClear")
+    assert p.inner_text("#docStatus") == "全部"
+
+    # Multi-document filter regression with 4 documents including a cross-document question
+    template_html = (Path(__file__).resolve().parents[1] / "assets/template.html").read_text("utf8")
+    q_alpha = {**qs[0], "id": "MD1", "documents": ["alpha.md"], "level": "简单", "chapters": ["alpha.md · ch1"]}
+    q_beta = {**qs[1], "id": "MD2", "documents": ["beta.md"], "level": "困难", "chapters": ["beta.md · ch1"]}
+    q_cross = {**qs[2], "id": "MD3", "documents": ["alpha.md", "gamma.md"], "level": "困难", "chapters": ["gamma.md · ch1"]}
+    multi_bank = {
+        "questions": [q_alpha, q_beta, q_cross],
+        "sources": json.loads((folder / "data/sources.json").read_text("utf8")),
+        "documents": ["alpha.md", "beta.md", "gamma.md", "delta_超长文件名_用于移动端无溢出校验.txt"],
+        "key": "multi-doc-regression",
+        "mode": "strict",
+    }
+    multi_html = template_html.replace(
+        "__BANK__", json.dumps(multi_bank, ensure_ascii=False).replace("<", "\\u003c")
+    )
+    multi_page = p.context.new_page()
+    multi_page.on("pageerror", lambda e: errors.append(str(e)))
+    multi_page.set_default_timeout(4000)
+    multi_origin = "https://multi-exam.invalid/"
+    multi_page.route(
+        multi_origin,
+        lambda route: route.fulfill(body=multi_html, content_type="text/html; charset=utf-8"),
+    )
+    multi_page.goto(multi_origin)
+    assert multi_page.locator("#documents .doc-num").all_text_contents() == ["2题", "1题", "1题", "0题"]
+    assert multi_page.locator("#nav button").count() == 3
+
+    # Select single document alpha.md -> MD1 + MD3 (cross-doc)
+    multi_page.locator('#documents input[value="alpha.md"]').check()
+    multi_page.click("#start")
+    assert multi_page.locator("#nav button").count() == 2
+    stems = set()
+    for i in range(2):
+        multi_page.locator("#nav button").nth(i).click()
+        stems.add(multi_page.text_content("h2"))
+    assert stems == {q_alpha["stem"], q_cross["stem"]}
+
+    # Select multiple documents beta.md + gamma.md -> MD2 + MD3
+    multi_page.click("#docClear")
+    multi_page.locator('#documents input[value="beta.md"]').check()
+    multi_page.locator('#documents input[value="gamma.md"]').check()
+    assert multi_page.inner_text("#docStatus") == "已选 2 / 4"
+    multi_page.click("#start")
+    assert multi_page.locator("#nav button").count() == 2
+    stems = set()
+    for i in range(2):
+        multi_page.locator("#nav button").nth(i).click()
+        stems.add(multi_page.text_content("h2"))
+    assert stems == {q_beta["stem"], q_cross["stem"]}
+
+    # Refresh restores selected documents and session
+    multi_page.locator(".opt").first.click()
+    multi_page.reload()
+    assert multi_page.inner_text("#docStatus") == "已选 2 / 4"
+    assert multi_page.evaluate("selectedDocs()") == ["beta.md", "gamma.md"]
+    assert multi_page.inner_text("#count") == "已答 1 / 2"
+
+    # Combine multi-document filter with level filter
+    multi_page.once("dialog", lambda d: d.accept())
+    multi_page.click("#docClear")
+    multi_page.locator('#documents input[value="alpha.md"]').check()
+    multi_page.locator('#documents input[value="beta.md"]').check()
+    multi_page.select_option("#level", label="简单")
+    multi_page.click("#start")
+    assert multi_page.locator("#nav button").count() == 1
+    assert multi_page.text_content("h2") == q_alpha["stem"]
+
+    # Tampered document list in sessionStorage falls back cleanly
+    multi_page.evaluate(
+        "()=>{const v=JSON.parse(sessionStorage.getItem(sessionKey));v.settings.documents=['unknown.md'];sessionStorage.setItem(sessionKey,JSON.stringify(v))}"
+    )
+    multi_page.reload()
+    assert multi_page.inner_text("#docStatus") == "全部"
+    assert multi_page.locator("#nav button").count() == 3
+
+    # Mobile viewport check with long filename has no horizontal overflow
+    multi_page.set_viewport_size({"width": 375, "height": 812})
+    multi_page.evaluate("sessionStorage.clear()")
+    multi_page.reload()
+    multi_page.click("#settings summary")
+    assert not multi_page.evaluate("document.documentElement.scrollWidth>innerWidth")
+    multi_page.close()
+    print("两题抽一、未答确认与统计、考试与练习续答、跨标签页记录、多文档筛选和异常恢复通过")
 
 
 def check_legacy(p, src, html):

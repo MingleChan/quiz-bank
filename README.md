@@ -80,7 +80,9 @@ python scripts/cli.py record fact-batch.json --work .work
 python scripts/cli.py next --work .work
 # Agent 归并 facts.json，写 .work/knowledge.json
 python scripts/cli.py plan --work .work
-# Agent 按 plan.json 写 .work/questions.json
+# Agent 汇报考点统计与建议题数，等待用户确认建议题数或输入自定义数量
+python scripts/cli.py confirm --work .work          # 接受建议；自定义数量用 --count N，改回自动用 --auto
+# Agent 按更新后的 plan.json 写 .work/questions.json
 python scripts/cli.py blind --work .work
 # 复核者只看 blind.json，写 .work/reviews.json
 python scripts/cli.py audit --work .work
@@ -98,10 +100,10 @@ scan 可指定多个路径、--include 标题、--exclude 标题、--pages 2-6�
 
 Excel“质量审查报告”按“记录类型”区分历史和当前结论。导入考试系统请使用“考试系统导入模板”。超过 32767 个 UTF-16 代码单元时，单元格标有“请勿直接导入”，改用 `data/questions.json` 全文或按行拼接“长文本”中的片段。
 
-解压示例包，打开 05 文件即可练习。可按章节、考点、难度、优先级、错题或收藏组合筛选。调整后点“随机组卷并开始”。随机组卷只改变抽到的题目及题序，允许再次抽到相同题序。**每道题的选项始终按题库原序排列**，字母与试卷、答案册、Excel 和解析一致。
+解压示例包，打开 05 文件即可练习。可勾选一个或多个输入文档（未勾选表示全部），并与章节、考点、难度、优先级、错题或收藏组合筛选。调整后点“随机组卷并开始”。随机组卷只改变抽到的题目及题序，允许再次抽到相同题序。**每道题的选项始终按题库原序排列**，字母与试卷、答案册、Excel 和解析一致。
 
 - 整卷交卷后通过题号回看，逐题练习提交当前题后看解析。有未答题时先确认，未答按零分计入卷面，单独标记，不写入错题或掌握度。错题连续两次全对移出。
-- 同一标签页刷新后可恢复题序、选择、题号、计分方式和计时。正在进行的试卷使用 sessionStorage，关闭标签页可能丢失。计时包含离开页面至返回的时长。
+- 同一标签页刷新后可恢复选中文档、题序、选择、题号、计分方式和计时。正在进行的试卷使用 sessionStorage，关闭标签页可能丢失。计时包含离开页面至返回的时长。
 - 成绩、收藏、笔记和主题由浏览器保存在本机。同一存储范围内的标签页共享学习记录，分别保留当前试卷。同一笔记同时编辑时以最后一次保存为准。导入同版本记录会替换本机学习记录，不导入试卷进度。换设备或移动文件前请先导出。浏览器禁用存储时，请在刷新或关闭前手工导出。
 
 仅需兼容原版混合题型时运行 `python scripts/legacy.py old.json practice.html`。保留原版零基答案下标、填空、简答、判断、笔记与比例计分，ref 在选择题表示出处，在简答题表示参考答案。此入口不执行正式题库审核。见 [上游差异及授权](THIRD_PARTY_NOTICES.md)。

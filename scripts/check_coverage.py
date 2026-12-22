@@ -12,6 +12,10 @@ def quota(n, ratios):
     return out
 
 
+def point_files(p, sources):
+    return sorted({sources[e["source"]]["file"] for e in p["evidence"]})
+
+
 def chapters(p, sources):
     return sorted(
         {
@@ -63,9 +67,8 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
         candidates.extend(
             [p for p in ps if not covered[p["id"]]][: priority[k]["shortfall"]]
         )
-    target = g["total_questions"] or sum(
-        ceil(v["target"] * v["total"]) for v in priority.values()
-    )
+    recommended = sum(ceil(v["target"] * v["total"]) for v in priority.values())
+    target = g["total_questions"] or recommended
     check(
         len(passed) <= target or g["mode"] == "auto",
         "通过题数超出指定数量，请调整候选题库",
@@ -87,6 +90,56 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
         {"single": g["single_choice_ratio"], "multi": g["multiple_choice_ratio"]},
     )
     dq = quota(target, c["difficulty"])
+    by_document = {d["file"]: 0 for d in manifest["documents"]}
+    conflicts_by_document = {d["file"]: 0 for d in manifest["documents"]}
+    for p in points.values():
+        bucket = conflicts_by_document if p["conflict"] else by_document
+        for f in point_files(p, sources):
+            bucket[f] = bucket.get(f, 0) + 1
+    minimum_core = priority["P0"]["total"] + priority["P1"]["total"]
+    full_coverage = len(valid)
+    max_suggested = full_coverage * 3
+    recommended_types = quota(
+        recommended,
+        {"single": g["single_choice_ratio"], "multi": g["multiple_choice_ratio"]},
+    )
+    recommended_difficulty = quota(recommended, c["difficulty"])
+    rec_warnings = []
+    if not valid:
+        rec_warnings.append("当前没有有效考点，请检查解析异常或待确认冲突项")
+    elif g["mode"] == "fixed":
+        if target < minimum_core:
+            rec_warnings.append(
+                f"目标题数 {target} 少于核心考点总数（P0+P1 共 {minimum_core} 个），若非多考点综合题，部分核心考点将无法覆盖"
+            )
+        elif target < recommended:
+            rec_warnings.append(
+                f"目标题数 {target} 低于按配置覆盖率计算的建议题数（{recommended} 题）"
+            )
+        if target > max_suggested:
+            rec_warnings.append(
+                f"目标题数 {target} 超过有效考点数的 3 倍（{max_suggested} 题），将触发单考点重复考查预警或因证据不足产生缺口"
+            )
+        elif target > full_coverage:
+            rec_warnings.append(
+                f"目标题数 {target} 超过有效考点总数（{full_coverage} 个），超出的 {target - full_coverage} 题需从不同角度补充考查"
+            )
+    recommendation = {
+        "valid_points": full_coverage,
+        "conflicts": sum(bool(p["conflict"]) for p in points.values()),
+        "by_priority": {k: priority[k]["total"] for k in priority},
+        "by_document": by_document,
+        "conflicts_by_document": conflicts_by_document,
+        "minimum_core": minimum_core,
+        "recommended": recommended,
+        "full_coverage": full_coverage,
+        "max_suggested": max_suggested,
+        "type_breakdown": recommended_types,
+        "difficulty_breakdown": recommended_difficulty,
+        "configured_mode": g["mode"],
+        "configured_total": g["total_questions"],
+        "warnings": rec_warnings,
+    }
 
     def choose(want, actual, preferred):
         if want[preferred] > actual[preferred]:
@@ -185,5 +238,6 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
         "target": target,
         "type_target": tq,
         "difficulty_target": dq,
+        "recommendation": recommendation,
         "plan": plan,
     }

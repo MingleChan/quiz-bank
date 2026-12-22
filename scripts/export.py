@@ -50,6 +50,15 @@ def write(folder, name, lines):
     (folder / name).write_text("\n\n".join(lines) + "\n", encoding="utf8")
 
 
+def question_files(q, points, sources):
+    files = {
+        sources[e["source"]]["file"] for o in q["options"] for e in o["evidence"]
+    }
+    for k in q["points"]:
+        files.update(sources[e["source"]]["file"] for e in points[k]["evidence"])
+    return sorted(files)
+
+
 def enrich(q, points, sources):
     ps = [points[k] for k in q["points"]]
     labels = option_labels(q)
@@ -58,6 +67,7 @@ def enrich(q, points, sources):
         status="PASS",
         names=[p["name"] for p in ps],
         priority=min(p["priority"] for p in ps),
+        documents=question_files(q, points, sources),
         chapters=sorted({ch for p in ps for ch in chapters(p, sources)}),
         key="".join(sorted(labels[k] for k in q["answer"])),
         level=LEVEL[q["difficulty"]],
@@ -248,9 +258,16 @@ def publish(out, c, m, sources, states, facts, points, passed, stats, reviews):
                 }
                 for k in sorted(selected)
             }
+            doc_names = list(
+                dict.fromkeys(
+                    [d["file"] for d in m["documents"]]
+                    + [f for q in qs for f in q["documents"]]
+                )
+            )
             bank = {
                 "questions": qs,
                 "sources": refs,
+                "documents": doc_names,
                 "key": digest(qs),
                 "mode": c["scoring"]["multiple_choice_mode"],
             }

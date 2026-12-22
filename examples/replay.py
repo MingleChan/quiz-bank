@@ -36,7 +36,7 @@ def main():
         run("record", ex / "author/facts.json")
         for name in ("knowledge", "questions", "reviews", "global"):
             shutil.copy(ex / "author" / (name + ".json"), work)
-        for stage in ("plan", "blind", "audit", "export"):
+        for stage in ("plan", "confirm", "blind", "audit", "export"):
             run(stage)
 
 

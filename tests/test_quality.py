@@ -240,3 +240,89 @@ class Quality(unittest.TestCase):
         )
         self.assertEqual([q["id"] for q in passed], ["Q02"])
         self.assertEqual(len(history), 4)
+
+    def test_recommendation_and_confirm(self):
+        import subprocess
+
+        cli = [sys.executable, str(ROOT / "scripts/cli.py")]
+
+        def run_cli(*args, check=True):
+            return subprocess.run(
+                [*cli, *args, "--work", str(self.w)],
+                check=check,
+                capture_output=True,
+                text=True,
+            )
+
+        plan_res = run_cli("plan")
+        self.assertIn("待用户确认题量", plan_res.stdout)
+        plan_data = read(self.w / "plan.json")
+        self.assertFalse(plan_data["confirmed"])
+        self.assertIsNone(plan_data["confirmation"])
+        rec = plan_data["recommendation"]
+        self.assertEqual(rec["valid_points"], 30)
+        self.assertEqual(rec["conflicts"], 2)
+        self.assertEqual(rec["by_priority"], {"P0": 15, "P1": 12, "P2": 3, "P3": 0})
+        self.assertEqual(
+            rec["by_document"], {"星桥接口规范.md": 30, "补充条款.txt": 0}
+        )
+        self.assertEqual(
+            rec["conflicts_by_document"], {"星桥接口规范.md": 2, "补充条款.txt": 1}
+        )
+        self.assertEqual(rec["minimum_core"], 27)
+        self.assertEqual(rec["recommended"], 30)
+        self.assertEqual(rec["full_coverage"], 30)
+        self.assertEqual(rec["max_suggested"], 90)
+        self.assertEqual(rec["type_breakdown"], {"single": 18, "multi": 12})
+        self.assertEqual(rec["difficulty_breakdown"], {"easy": 9, "medium": 15, "hard": 6})
+
+        blocked = run_cli("blind", check=False)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("尚未确认题目数量", blocked.stderr)
+
+        for bad in (
+            ("confirm", "--count", "0"),
+            ("confirm", "--count", "10", "--auto"),
+            ("plan", "--count", "10"),
+        ):
+            self.assertNotEqual(run_cli(*bad, check=False).returncode, 0)
+
+        custom = run_cli("confirm", "--count", "10", "--note", "仅考核心")
+        self.assertIn("已确认题量", custom.stdout)
+        conf = read(self.w / "confirm.json")
+        self.assertEqual(
+            (conf["mode"], conf["total_questions"], conf["decision"], conf["note"]),
+            ("fixed", 10, "custom", "仅考核心"),
+        )
+        plan_custom = read(self.w / "plan.json")
+        self.assertTrue(plan_custom["confirmed"])
+        self.assertEqual(plan_custom["target"], 10)
+        self.assertEqual(len(plan_custom["plan"]), 10)
+        self.assertTrue(
+            any("核心考点总数" in w for w in plan_custom["recommendation"]["warnings"])
+        )
+        run_cli("blind")
+
+        run_cli("confirm", "--count", "95")
+        plan_over = read(self.w / "plan.json")
+        self.assertEqual(plan_over["target"], 95)
+        self.assertTrue(
+            any("3 倍" in w for w in plan_over["recommendation"]["warnings"])
+        )
+
+        run_cli("confirm", "--auto")
+        conf_auto = read(self.w / "confirm.json")
+        self.assertEqual((conf_auto["mode"], conf_auto["total_questions"]), ("auto", None))
+        self.assertEqual(read(self.w / "plan.json")["target"], 30)
+
+        ks = read(self.w / "knowledge.json")
+        ks[0]["description"] += "（修订）"
+        save(self.w / "knowledge.json", ks)
+        stale = run_cli("blind", check=False)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertIn("已失效", stale.stderr)
+        replan = run_cli("plan")
+        self.assertIn("已失效", replan.stdout)
+        self.assertFalse(read(self.w / "plan.json")["confirmed"])
+        run_cli("confirm")
+        run_cli("blind")
