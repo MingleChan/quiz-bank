@@ -1,12 +1,13 @@
 """Publish a single approved bank through all renderers."""
 
-import json
 import html
+import json
+import os
 import re
 import tempfile
-import os
-from common import ROOT, save, check, digest
+
 from check_coverage import chapters
+from common import ROOT, check, digest, save
 from export_excel import workbook
 
 TYPES = {"single": "单选", "multi": "多选"}
@@ -84,7 +85,7 @@ def markdown(folder, points, qs, sources):
                 citations(p["evidence"], sources),
             ]
         )
-    paper = ["# 模拟试卷", "共 %d 题。单选选一项，多选选出所有符合条件的项。" % len(qs)]
+    paper = ["# 模拟试卷", f"共 {len(qs)} 题。单选选一项，多选选出所有符合条件的项。"]
     answers = ["# 标准答案及原文出处"]
     for q in qs:
         paper.extend([f"## {md(q['id'])} · {q['kind']} · {q['level']}", md(q["stem"])])
@@ -212,13 +213,13 @@ def publish(out, c, m, sources, states, facts, points, passed, stats, reviews):
         folder = Path(tmp) / "build"
         folder.mkdir()
         if flags["json"]:
-            for name, obj in dict(
-                sources=sources,
-                knowledge=ks,
-                questions=qs,
-                reviews=reviews,
-                manifest=dict(**m, config=c, stats=stats),
-            ).items():
+            for name, obj in {
+                "sources": sources,
+                "knowledge": ks,
+                "questions": qs,
+                "reviews": reviews,
+                "manifest": dict(**m, config=c, stats=stats),
+            }.items():
                 save(folder / "data" / (name + ".json"), obj)
         if flags["markdown"]:
             markdown(folder, ks, qs, sources)
@@ -236,12 +237,12 @@ def publish(out, c, m, sources, states, facts, points, passed, stats, reviews):
                 }
                 for k in sorted(selected)
             }
-            bank = dict(
-                questions=qs,
-                sources=refs,
-                key=digest(qs),
-                mode=c["scoring"]["multiple_choice_mode"],
-            )
+            bank = {
+                "questions": qs,
+                "sources": refs,
+                "key": digest(qs),
+                "mode": c["scoring"]["multiple_choice_mode"],
+            }
             template = (ROOT / "assets/template.html").read_text("utf8")
             (folder / "05_离线刷题系统.html").write_text(
                 template.replace("__BANK__", pretty(bank).replace("<", "\\u003c")),

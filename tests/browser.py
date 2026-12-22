@@ -1,11 +1,13 @@
 """Run on actual generated sample using offline route interception, without network."""
 
+import itertools
+import json
 import shutil
+import subprocess
 import sys
 import tempfile
-import json
-import itertools
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "output").resolve()
@@ -128,4 +130,52 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     print(
         "严格与部分分、错题、收藏、主题、记录迁移、移动端筛选通过，无脚本错误和外部请求"
     )
+    p.click("#settings summary")
+    p.select_option("#level", label="全部")
+    p.select_option("#chapter", label=qs[0]["chapters"][0])
+    p.select_option("#priority", label="P0")
+    p.fill("#amount", "")
+    p.click("#start")
+    assert p.locator("#nav button").count() == sum(
+        q["priority"] == "P0" and qs[0]["chapters"][0] in q["chapters"] for q in qs
+    )
+    old = Path(tmp) / "legacy.html"
+    src = Path(tmp) / "legacy.json"
+    src.write_text(
+        json.dumps(
+            {
+                "questions": [
+                    {
+                        "id": 1,
+                        "type": "single",
+                        "opts": ["yes", "no"],
+                        "q": "test",
+                        "ans": 0,
+                        "ref": "§1.1",
+                    }
+                ]
+            }
+        ),
+        encoding="utf8",
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).resolve().parents[1] / "scripts/legacy.py"),
+            str(src),
+            str(old),
+        ],
+        check=True,
+    )
+    p.set_viewport_size({"width": 1320, "height": 920})
+    p.route(
+        origin,
+        lambda route: route.fulfill(path=old, content_type="text/html; charset=utf-8"),
+    )
+    p.reload()
+    p.click("#submitPaper")
+    assert p.locator("details.ref").count() == 1
+    assert "出处§1.1" in p.locator("details.ref").text_content()
+    assert not errors, errors
+    print("章节与优先级联合筛选通过，兼容入口交卷后显示唯一出处")
     browser.close()

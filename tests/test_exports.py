@@ -1,11 +1,12 @@
 import json
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
-import re
-import subprocess
-import shutil
 from pathlib import Path
+
 from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -28,8 +29,15 @@ def sample(work, out):
 
 class Exports(unittest.TestCase):
     def test_legacy(self):
-        q = dict(id=1, type="single", opts=["yes", "no"], q="test", ans=0, ref="§1.1")
-        self.assertEqual(legacy_validate(dict(questions=[q]))[1][0]["ref"], "§1.1")
+        q = {
+            "id": 1,
+            "type": "single",
+            "opts": ["yes", "no"],
+            "q": "test",
+            "ans": 0,
+            "ref": "§1.1",
+        }
+        self.assertEqual(legacy_validate({"questions": [q]})[1][0]["ref"], "§1.1")
 
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -50,7 +58,7 @@ class Exports(unittest.TestCase):
                 re.search(
                     '<script type="application/json" id="bank">(.*?)</script>',
                     html,
-                    re.S,
+                    re.DOTALL,
                 )[1]
             )
             self.assertEqual(embedded["questions"], qs)
@@ -123,17 +131,18 @@ class Exports(unittest.TestCase):
                     "--out",
                     str(w / "other"),
                 ],
+                check=False,
                 capture_output=True,
             )
             self.assertNotEqual(r.returncode, 0)
             self.assertFalse((w / "other").exists())
 
     def test_long_and_untrusted(self):
-        from export import publish
-        from common import config
-        from extract import scan
-        from validate import inventory, audit
         from check_coverage import report
+        from common import config
+        from export import publish
+        from extract import scan
+        from validate import audit, inventory
 
         with tempfile.TemporaryDirectory() as tmp:
             w = Path(tmp)
@@ -163,13 +172,13 @@ class Exports(unittest.TestCase):
                 points,
                 passed,
                 stats,
-                dict(
-                    current=results,
-                    history=history,
-                    invalid=[],
-                    flags=[],
-                    final=read(w / "global.json"),
-                ),
+                {
+                    "current": results,
+                    "history": history,
+                    "invalid": [],
+                    "flags": [],
+                    "final": read(w / "global.json"),
+                },
             )
             book = load_workbook(next((w / "out").glob("02*")))
             self.assertEqual(book["完整题库"]["H2"].data_type, "s")

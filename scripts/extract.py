@@ -1,10 +1,10 @@
 """Local extraction. A failed fragment never becomes admissible evidence."""
 
 import hashlib
+import io
 import re
 import shutil
 import subprocess
-import io
 
 from common import check, digest, read, save
 
@@ -34,6 +34,7 @@ def ocr(image):
     image.save(data, "PNG")
     return subprocess.run(
         ["tesseract", "stdin", "stdout", "-l", names],
+        check=True,
         input=data.getvalue(),
         capture_output=True,
         timeout=60,
@@ -62,14 +63,14 @@ def parse(path):
                 f" · 字符{i + 1}–{min(i + 1800, len(text))}" if len(text) > 1800 else ""
             )
             blocks.append(
-                dict(
-                    location=pos,
-                    chapter=" / ".join(headings.values()) or "正文",
-                    text=text[i : i + 1800],
-                    page=page,
-                    issue=issue,
-                    kind=kind,
-                )
+                {
+                    "location": pos,
+                    "chapter": " / ".join(headings.values()) or "正文",
+                    "text": text[i : i + 1800],
+                    "page": page,
+                    "issue": issue,
+                    "kind": kind,
+                }
             )
 
     def picture(loc, data, page=None):
@@ -77,7 +78,12 @@ def parse(path):
 
         try:
             text = ocr(Image.open(io.BytesIO(data)))
-        except Exception:
+        except (
+            OSError,
+            ValueError,
+            subprocess.SubprocessError,
+            Image.DecompressionBombError,
+        ):
             text = ""
         add(loc, text, page, "图片/OCR 待核对", "image")
 
@@ -107,7 +113,7 @@ def parse(path):
                 else:
                     add(loc, t, kind="code" if code else "paragraph")
     elif ext in (".html", ".htm"):
-        import lxml.html as html
+        from lxml import html
 
         doc = html.document_fromstring(path.read_text("utf-8-sig"))
         for e in doc.xpath("//script|//style|//noscript|//iframe|//head"):
@@ -258,12 +264,12 @@ def parse(path):
                                         "复杂表格待核" if v is None else "",
                                         "cell",
                                     )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - isolate third-party parser failures per page/file
                     add(loc, "", n, type(exc).__name__ + " 需人工核对")
                 p.close()
     if not blocks:
         add("全文", issue="无可提取内容")
-    return dict(pages=pages, blocks=blocks)
+    return {"pages": pages, "blocks": blocks}
 
 
 def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
@@ -301,20 +307,20 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
         else:
             try:
                 data = parse(path)
-            except Exception as exc:
-                data = dict(
-                    pages=None,
-                    blocks=[
-                        dict(
-                            location="全文",
-                            chapter="正文",
-                            page=None,
-                            text="",
-                            kind="file",
-                            issue=type(exc).__name__ + " 解析失败",
-                        )
+            except Exception as exc:  # noqa: BLE001 - isolate third-party parser failures per page/file
+                data = {
+                    "pages": None,
+                    "blocks": [
+                        {
+                            "location": "全文",
+                            "chapter": "正文",
+                            "page": None,
+                            "text": "",
+                            "kind": "file",
+                            "issue": type(exc).__name__ + " 解析失败",
+                        }
                     ],
-                )
+                }
             if not any(b["issue"] for b in data["blocks"]):
                 save(cache, data)
         if pages:
@@ -325,12 +331,12 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
             r"(?i)(?:版本\s*[:：]?\s*|\bv)(\d+(?:\.\d+)+)",
             path.stem + " " + " ".join(b["text"] for b in data["blocks"][:3]),
         )
-        doc = dict(
-            file=path.name,
-            sha256=sha,
-            pages=data["pages"],
-            version=match[1] if match else "",
-        )
+        doc = {
+            "file": path.name,
+            "sha256": sha,
+            "pages": data["pages"],
+            "version": match[1] if match else "",
+        }
         docs.append(doc)
         for b in data["blocks"]:
             if pages and not lo <= b["page"] <= hi:
@@ -352,12 +358,12 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
     save(work / "sources.json", sources)
     save(
         work / "manifest.json",
-        dict(
-            documents=docs,
-            include=include,
-            exclude=exclude,
-            pages=pages,
-            source_hash=digest(sources),
-        ),
+        {
+            "documents": docs,
+            "include": include,
+            "exclude": exclude,
+            "pages": pages,
+            "source_hash": digest(sources),
+        },
     )
     return sources

@@ -386,8 +386,8 @@
   function orderFor(q){
     if(!q.opts) return null;
     var base=[]; for(var i=0;i<q.opts.length;i++) base.push(i);
-    var out;
-    do{ out=shuffle(base.slice()); }while(q.opts.length>1 && out.every(function(v,i){return v===i;}));
+    var out=shuffle(base.slice());
+    if(out.length>1 && out.every(function(v,i){return v===i;})) out.push(out.shift());
     return out;
   }
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -623,7 +623,7 @@
         if(openIdx.length) h.push('<div class="selfcheck"><div class="hint">补点：你实际写了、但关键词没命中的要点，勾上后重新计分。</div>'+openIdx.map(function(i){return '<label><input type="checkbox" data-self="'+i+'"> '+esc(pts[i].text)+'</label>';}).join("")+'</div>');
       }
     }
-    if(q.ref) h.push('<details class="ref" open><summary>参考答案</summary><div>'+esc(q.ref)+'</div></details>');
+    if(q.type==="short" && q.ref) h.push('<details class="ref" open><summary>参考答案</summary><div>'+esc(q.ref)+'</div></details>');
     if(q.exp) h.push('<details class="exp"'+(S.prefs.expanded?" open":"")+'><summary>解析</summary><div class="expbody">'+esc(q.exp)+'</div></details>');
     h.push('</div>');
     return h.join("");

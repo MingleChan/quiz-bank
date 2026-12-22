@@ -1,13 +1,14 @@
+import hashlib
 import re
 import unicodedata
-import hashlib
-from pathlib import Path
-from functools import lru_cache
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
+from functools import lru_cache
 from itertools import combinations
+from pathlib import Path
+
 import jsonschema
-from common import ROOT, check, read, digest, save
+from common import ROOT, check, digest, read, save
 
 
 @lru_cache
@@ -166,7 +167,7 @@ def validate(q, points, sources, c):
             not re.search(
                 r"以上(都|皆|全)|全(部|都)正确|[A-F](和|与|、)[A-F].*正确|(?:all|none) of the above",
                 o["text"],
-                re.I,
+                re.IGNORECASE,
             ),
             "组合或歧义选项",
         )
@@ -193,7 +194,7 @@ def inspect_bank(work, points, sources, c):
             stems.add(stem)
     except (ValueError, KeyError, jsonschema.ValidationError) as exc:
         log = read(work / "invalid.json", [])
-        row = dict(batch=digest(qs), error=str(exc), status="REVISE")
+        row = {"batch": digest(qs), "error": str(exc), "status": "REVISE"}
         if row not in log:
             save(work / "invalid.json", log + [row])
         raise
@@ -206,14 +207,14 @@ def token(q, points):
 
 def blind(q, points, sources):
     ids = dict.fromkeys(e["source"] for o in q["options"] for e in o["evidence"])
-    return dict(
-        id=q["id"],
-        token=token(q, points),
-        type=q["type"],
-        stem=q["stem"],
-        options=[dict(id=o["id"], text=o["text"]) for o in q["options"]],
-        context=[sources[k] for k in sorted(ids)],
-    )
+    return {
+        "id": q["id"],
+        "token": token(q, points),
+        "type": q["type"],
+        "stem": q["stem"],
+        "options": [{"id": o["id"], "text": o["text"]} for o in q["options"]],
+        "context": [sources[k] for k in sorted(ids)],
+    }
 
 
 def global_checks(qs):
@@ -253,7 +254,12 @@ def audit(work, qs, points, c):
         if r:
             schema("review", r)
         if not r or r["token"] != h:
-            result = dict(id=key, token=h, status="PENDING", reason="无当前版本复核")
+            result = {
+                "id": key,
+                "token": h,
+                "status": "PENDING",
+                "reason": "无当前版本复核",
+            }
         else:
             result = r.copy()
             if r["status"] == "PASS" and set(q["answer"]) != set(r["answer"]):

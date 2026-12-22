@@ -1,11 +1,12 @@
 import json
 import math
 import re
+
 from openpyxl import Workbook
-from openpyxl.utils import get_column_letter
-from openpyxl.styles import Font, PatternFill, Alignment
-from openpyxl.formatting.rule import CellIsRule
 from openpyxl.chart import BarChart, Reference
+from openpyxl.formatting.rule import CellIsRule
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 
@@ -158,7 +159,7 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
     for q in qs:
         opts = q["options"]
 
-        def column(field):
+        def column(field, opts=opts):
             return [o[field] for o in opts] + [""] * (6 - len(opts))
 
         refs = []

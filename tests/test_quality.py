@@ -1,25 +1,25 @@
-import unittest
+import shutil
 import sys
 import tempfile
-import shutil
-from pathlib import Path
+import unittest
 from copy import deepcopy
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from common import ROOT, config, save, read
+from check_coverage import report
+from common import ROOT, config, read, save
 from extract import scan
+from jsonschema import ValidationError
 from validate import (
-    progress,
-    inventory,
-    verify_sources,
-    inspect_bank,
     audit,
     blind,
-    validate,
+    inspect_bank,
+    inventory,
+    progress,
     token,
+    validate,
+    verify_sources,
 )
-from check_coverage import report
-from jsonschema import ValidationError
 
 
 class Quality(unittest.TestCase):
@@ -76,14 +76,14 @@ class Quality(unittest.TestCase):
         packet = blind(q, self.p, self.s)
         self.assertNotIn("answer", packet)
         self.assertNotIn("explanation", str(packet))
-        review = dict(
-            id=q["id"],
-            token=packet["token"],
-            answer=[],
-            status="PENDING",
-            method="self",
-            reason="无法从原文判断其他协议",
-        )
+        review = {
+            "id": q["id"],
+            "token": packet["token"],
+            "answer": [],
+            "status": "PENDING",
+            "method": "self",
+            "reason": "无法从原文判断其他协议",
+        }
 
         def status():
             save(self.w / "reviews.json", [review])
@@ -131,14 +131,14 @@ class Quality(unittest.TestCase):
             save(
                 self.w / "reviews.json",
                 [
-                    dict(
-                        id=q["id"],
-                        token=token(q, self.p),
-                        answer=q["answer"],
-                        method="self",
-                        status=status,
-                        reason="test",
-                    )
+                    {
+                        "id": q["id"],
+                        "token": token(q, self.p),
+                        "answer": q["answer"],
+                        "method": "self",
+                        "status": status,
+                        "reason": "test",
+                    }
                 ],
             )
             return audit(self.w, [q], self.p, self.c)[1][0]["status"]

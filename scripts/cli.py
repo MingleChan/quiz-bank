@@ -4,21 +4,22 @@ import argparse
 import sys
 from collections import Counter
 from pathlib import Path
-import yaml
+
 import jsonschema
+import yaml
+from check_coverage import report
 from common import check, config, digest, read, save
 from extract import scan
 from validate import (
-    verify_sources,
+    audit,
+    blind,
+    global_checks,
+    inspect_bank,
+    inventory,
     progress,
     record,
-    inventory,
-    inspect_bank,
-    blind,
-    audit,
-    global_checks,
+    verify_sources,
 )
-from check_coverage import report
 
 
 def run(a):
@@ -67,7 +68,7 @@ def run(a):
     ):
         flags.append("答案位置集中")
     batch = digest([qs, results, points, m, c, facts])
-    save(w / "checks.json", dict(batch=batch, flags=flags, results=results))
+    save(w / "checks.json", {"batch": batch, "flags": flags, "results": results})
     if a.action == "audit":
         print("全局复核", w / "checks.json", flags)
         return
@@ -105,13 +106,13 @@ def run(a):
         points,
         passed,
         stats,
-        dict(
-            current=results,
-            history=history,
-            invalid=read(w / "invalid.json", []),
-            flags=flags,
-            final=gate,
-        ),
+        {
+            "current": results,
+            "history": history,
+            "invalid": read(w / "invalid.json", []),
+            "flags": flags,
+            "final": gate,
+        },
     )
     print("已导出", len(passed), a.out)
 
@@ -119,7 +120,7 @@ def run(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
-        "action", choices="scan next record plan blind audit export".split()
+        "action", choices=["scan", "next", "record", "plan", "blind", "audit", "export"]
     )
     ap.add_argument("inputs", nargs="*", type=Path)
     ap.add_argument("--work", type=Path, default=Path(".work"))
