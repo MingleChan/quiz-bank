@@ -1,0 +1,1982 @@
+[
+  {
+    "id": "Q01",
+    "stem": "计时器以一个拍为基本单位。哪一段时间符合定义？",
+    "points": [
+      "K01"
+    ],
+    "type": "single",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "上升沿至紧随的下降沿",
+        "explanation": "终点必须是上升沿",
+        "evidence": [
+          {
+            "source": "S5251cd3169689114b41b",
+            "quote": "1.1.1 一个拍定义为相邻两个 CLK 上升沿间的时间。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "相邻两次上升沿之间",
+        "explanation": "两端沿类型和相邻性均满足",
+        "evidence": [
+          {
+            "source": "S5251cd3169689114b41b",
+            "quote": "1.1.1 一个拍定义为相邻两个 CLK 上升沿间的时间。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "相邻两次下降沿之间",
+        "explanation": "即使等长，定义的参考沿也不是下降沿",
+        "evidence": [
+          {
+            "source": "S5251cd3169689114b41b",
+            "quote": "1.1.1 一个拍定义为相邻两个 CLK 上升沿间的时间。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "第一个至第三个上升沿",
+        "explanation": "中间经过另一个上升沿，跨了两拍",
+        "evidence": [
+          {
+            "source": "S5251cd3169689114b41b",
+            "quote": "1.1.1 一个拍定义为相邻两个 CLK 上升沿间的时间。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B"
+    ],
+    "explanation": "以相邻 CLK 上升沿作为一个拍的两个端点。"
+  },
+  {
+    "id": "Q02",
+    "stem": "下列哪个采样事件构成一次字接收？",
+    "points": [
+      "K02"
+    ],
+    "type": "single",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "下降沿同时为高",
+        "explanation": "不是有效采样沿",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "上升沿仅 VALID 高",
+        "explanation": "READY 也须为高",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "上升沿仅 READY 高",
+        "explanation": "VALID 也须为高",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "上升沿两信号均高",
+        "explanation": "两个必要条件在规定沿同时成立",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "D"
+    ],
+    "explanation": "接收要求在上升沿采到 VALID 与 READY 同为 1。"
+  },
+  {
+    "id": "Q03",
+    "stem": "发送端已拉高 VALID，接收仍未发生。此期间哪些行为符合约束？",
+    "points": [
+      "K03"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "继续拉高电平保持 VALID",
+        "explanation": "保持有效是强制要求",
+        "evidence": [
+          {
+            "source": "S2fc35862cd315a011ec9",
+            "quote": "1.1.3 VALID 已置位但未获接收时，发送端必须保持 VALID 和 DATA 不变；接收端可以改变 READY，发送端允许改变旁带 TAG。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "切换 DATA 到下一字",
+        "explanation": "数据在接收前必须保持",
+        "evidence": [
+          {
+            "source": "S2fc35862cd315a011ec9",
+            "quote": "1.1.3 VALID 已置位但未获接收时，发送端必须保持 VALID 和 DATA 不变；接收端可以改变 READY，发送端允许改变旁带 TAG。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "接收端调整 READY",
+        "explanation": "接收端被允许改变就绪信号",
+        "evidence": [
+          {
+            "source": "S2fc35862cd315a011ec9",
+            "quote": "1.1.3 VALID 已置位但未获接收时，发送端必须保持 VALID 和 DATA 不变；接收端可以改变 READY，发送端允许改变旁带 TAG。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "只修改旁带 TAG",
+        "explanation": "该旁带被明确排除在保持要求外",
+        "evidence": [
+          {
+            "source": "S2fc35862cd315a011ec9",
+            "quote": "1.1.3 VALID 已置位但未获接收时，发送端必须保持 VALID 和 DATA 不变；接收端可以改变 READY，发送端允许改变旁带 TAG。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "explanation": "握手前发送端须稳住有效标志和数据，READY 与 TAG 可变。"
+  },
+  {
+    "id": "Q04",
+    "stem": "不含独立旁带时，每个 DATA 字段有多宽？",
+    "points": [
+      "K04"
+    ],
+    "type": "single",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "4 bit",
+        "explanation": "这是 TAG 位宽",
+        "evidence": [
+          {
+            "source": "Sd2cf3f65b65458aacf4b",
+            "quote": "1.1.4 DATA 总宽度为 32 bit；TAG 单独占 4 bit，不计入 DATA。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "28 bit",
+        "explanation": "32 已排除 TAG，无需再减",
+        "evidence": [
+          {
+            "source": "Sd2cf3f65b65458aacf4b",
+            "quote": "1.1.4 DATA 总宽度为 32 bit；TAG 单独占 4 bit，不计入 DATA。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "32 bit",
+        "explanation": "这是独立数据宽度",
+        "evidence": [
+          {
+            "source": "Sd2cf3f65b65458aacf4b",
+            "quote": "1.1.4 DATA 总宽度为 32 bit；TAG 单独占 4 bit，不计入 DATA。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "36 bit",
+        "explanation": "错误加上了 TAG",
+        "evidence": [
+          {
+            "source": "Sd2cf3f65b65458aacf4b",
+            "quote": "1.1.4 DATA 总宽度为 32 bit；TAG 单独占 4 bit，不计入 DATA。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "C"
+    ],
+    "explanation": "DATA 独占 32 bit，另有 4 bit 的 TAG。"
+  },
+  {
+    "id": "Q05",
+    "stem": "按表 1，哪些 CLK 频率在额定范围内？",
+    "points": [
+      "K05"
+    ],
+    "type": "multi",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "79 MHz",
+        "explanation": "低于 80 MHz 下限",
+        "evidence": [
+          {
+            "source": "S0971eac3487752fe60ea",
+            "quote": "表 1 额定工作条件（上下限均包含）"
+          },
+          {
+            "source": "S59977421ab07de72f132",
+            "quote": "项目"
+          },
+          {
+            "source": "Sb6c9c595b67a080fb113",
+            "quote": "下限"
+          },
+          {
+            "source": "S1a4877eda07a5930072b",
+            "quote": "上限"
+          },
+          {
+            "source": "S6cee2ebfda78e2aa072d",
+            "quote": "CLK 频率"
+          },
+          {
+            "source": "S5f0b9f6edef85f333b54",
+            "quote": "80 MHz"
+          },
+          {
+            "source": "Sae488fc1045ce9d4043d",
+            "quote": "120 MHz"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "80 MHz",
+        "explanation": "表注包含下限",
+        "evidence": [
+          {
+            "source": "S0971eac3487752fe60ea",
+            "quote": "表 1 额定工作条件（上下限均包含）"
+          },
+          {
+            "source": "S59977421ab07de72f132",
+            "quote": "项目"
+          },
+          {
+            "source": "Sb6c9c595b67a080fb113",
+            "quote": "下限"
+          },
+          {
+            "source": "S1a4877eda07a5930072b",
+            "quote": "上限"
+          },
+          {
+            "source": "S6cee2ebfda78e2aa072d",
+            "quote": "CLK 频率"
+          },
+          {
+            "source": "S5f0b9f6edef85f333b54",
+            "quote": "80 MHz"
+          },
+          {
+            "source": "Sae488fc1045ce9d4043d",
+            "quote": "120 MHz"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "120 MHz",
+        "explanation": "表注包含上限",
+        "evidence": [
+          {
+            "source": "S0971eac3487752fe60ea",
+            "quote": "表 1 额定工作条件（上下限均包含）"
+          },
+          {
+            "source": "S59977421ab07de72f132",
+            "quote": "项目"
+          },
+          {
+            "source": "Sb6c9c595b67a080fb113",
+            "quote": "下限"
+          },
+          {
+            "source": "S1a4877eda07a5930072b",
+            "quote": "上限"
+          },
+          {
+            "source": "S6cee2ebfda78e2aa072d",
+            "quote": "CLK 频率"
+          },
+          {
+            "source": "S5f0b9f6edef85f333b54",
+            "quote": "80 MHz"
+          },
+          {
+            "source": "Sae488fc1045ce9d4043d",
+            "quote": "120 MHz"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "121 MHz",
+        "explanation": "高于 120 MHz 上限",
+        "evidence": [
+          {
+            "source": "S0971eac3487752fe60ea",
+            "quote": "表 1 额定工作条件（上下限均包含）"
+          },
+          {
+            "source": "S59977421ab07de72f132",
+            "quote": "项目"
+          },
+          {
+            "source": "Sb6c9c595b67a080fb113",
+            "quote": "下限"
+          },
+          {
+            "source": "S1a4877eda07a5930072b",
+            "quote": "上限"
+          },
+          {
+            "source": "S6cee2ebfda78e2aa072d",
+            "quote": "CLK 频率"
+          },
+          {
+            "source": "S5f0b9f6edef85f333b54",
+            "quote": "80 MHz"
+          },
+          {
+            "source": "Sae488fc1045ce9d4043d",
+            "quote": "120 MHz"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B",
+      "C"
+    ],
+    "explanation": "表 1 给出 80 至 120 MHz，两个端点均有效。"
+  },
+  {
+    "id": "Q06",
+    "stem": "在额定窗口内，哪组实测时间（建立，保持）同时合规？",
+    "points": [
+      "K06"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "2 ns，1 ns",
+        "explanation": "两项恰好达到各自下限",
+        "evidence": [
+          {
+            "source": "Sc0df3630414dcc4026ef",
+            "quote": "1.2.1 在额定窗口内，输入建立时间至少为 2 ns，保持时间至少为 1 ns，二者均以采样沿为基准。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "1 ns，2 ns",
+        "explanation": "建立少了 1 ns",
+        "evidence": [
+          {
+            "source": "Sc0df3630414dcc4026ef",
+            "quote": "1.2.1 在额定窗口内，输入建立时间至少为 2 ns，保持时间至少为 1 ns，二者均以采样沿为基准。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "2 ns，0.9 ns",
+        "explanation": "保持短于规定值",
+        "evidence": [
+          {
+            "source": "Sc0df3630414dcc4026ef",
+            "quote": "1.2.1 在额定窗口内，输入建立时间至少为 2 ns，保持时间至少为 1 ns，二者均以采样沿为基准。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "1.9 ns，1 ns",
+        "explanation": "建立仍差 0.1 ns",
+        "evidence": [
+          {
+            "source": "Sc0df3630414dcc4026ef",
+            "quote": "1.2.1 在额定窗口内，输入建立时间至少为 2 ns，保持时间至少为 1 ns，二者均以采样沿为基准。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A"
+    ],
+    "explanation": "建立和保持须分别达到 2 ns 和 1 ns，不能用一项余量补另一项。"
+  },
+  {
+    "id": "Q07",
+    "stem": "审查运行时的时钟方案，哪些结论成立？",
+    "points": [
+      "K07"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "45% 可以使用",
+        "explanation": "下边界在闭区间内",
+        "evidence": [
+          {
+            "source": "S74b4cf5c709052f12949",
+            "quote": "1.2.2 CLK 占空比必须在闭区间 [45%, 55%]，建议取 50%；禁止运行中停钟。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "50% 是建议值",
+        "explanation": "规范明确推荐中心值",
+        "evidence": [
+          {
+            "source": "S74b4cf5c709052f12949",
+            "quote": "1.2.2 CLK 占空比必须在闭区间 [45%, 55%]，建议取 50%；禁止运行中停钟。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "允许在运行中短暂停钟",
+        "explanation": "禁止停钟不因时间短而例外",
+        "evidence": [
+          {
+            "source": "S74b4cf5c709052f12949",
+            "quote": "1.2.2 CLK 占空比必须在闭区间 [45%, 55%]，建议取 50%；禁止运行中停钟。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "55% 满足硬性要求",
+        "explanation": "上边界也包含在内",
+        "evidence": [
+          {
+            "source": "S74b4cf5c709052f12949",
+            "quote": "1.2.2 CLK 占空比必须在闭区间 [45%, 55%]，建议取 50%；禁止运行中停钟。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "B",
+      "D"
+    ],
+    "explanation": "占空比允许 45% 至 55%，推荐 50%，运行中不得停钟。"
+  },
+  {
+    "id": "Q08",
+    "stem": "STAT 相对基址的字节偏移是哪个？",
+    "points": [
+      "K08"
+    ],
+    "type": "single",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "0x04",
+        "explanation": "这是两个偏移之差",
+        "evidence": [
+          {
+            "source": "Sc04c04b5629b98af632a",
+            "quote": "2.1.1 CTRL 的字节偏移为 0x10，STAT 的字节偏移为 0x14。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "0x10",
+        "explanation": "这是 CTRL 的偏移",
+        "evidence": [
+          {
+            "source": "Sc04c04b5629b98af632a",
+            "quote": "2.1.1 CTRL 的字节偏移为 0x10，STAT 的字节偏移为 0x14。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "0x14",
+        "explanation": "与状态寄存器条款一致",
+        "evidence": [
+          {
+            "source": "Sc04c04b5629b98af632a",
+            "quote": "2.1.1 CTRL 的字节偏移为 0x10，STAT 的字节偏移为 0x14。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "0x18",
+        "explanation": "比指定偏移多四个字节",
+        "evidence": [
+          {
+            "source": "Sc04c04b5629b98af632a",
+            "quote": "2.1.1 CTRL 的字节偏移为 0x10，STAT 的字节偏移为 0x14。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "C"
+    ],
+    "explanation": "STAT 的字节偏移为 0x14，CTRL 为 0x10。"
+  },
+  {
+    "id": "Q09",
+    "stem": "向地址 0x12 发起 32 bit 写请求，接口如何处理？",
+    "points": [
+      "K09"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "接受并正常写入",
+        "explanation": "地址不满足整除条件",
+        "evidence": [
+          {
+            "source": "S79f4b121c3b79af7f447",
+            "quote": "2.1.2 只接受地址为 4 的整数倍且宽度为 32 bit 的访问，其余访问返回 ALIGN，不改变寄存器。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "返回 ALIGN，寄存器不变",
+        "explanation": "十进制 18 除以 4 余 2",
+        "evidence": [
+          {
+            "source": "S79f4b121c3b79af7f447",
+            "quote": "2.1.2 只接受地址为 4 的整数倍且宽度为 32 bit 的访问，其余访问返回 ALIGN，不改变寄存器。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "返回 ALIGN，仍更新低半字",
+        "explanation": "拒绝时不能改变寄存器",
+        "evidence": [
+          {
+            "source": "S79f4b121c3b79af7f447",
+            "quote": "2.1.2 只接受地址为 4 的整数倍且宽度为 32 bit 的访问，其余访问返回 ALIGN，不改变寄存器。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "返回 RANGE，寄存器不变",
+        "explanation": "此处规定的错误码是 ALIGN",
+        "evidence": [
+          {
+            "source": "S79f4b121c3b79af7f447",
+            "quote": "2.1.2 只接受地址为 4 的整数倍且宽度为 32 bit 的访问，其余访问返回 ALIGN，不改变寄存器。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B"
+    ],
+    "explanation": "即使宽度符合，地址未按四字节对齐也必须无副作用地拒绝。"
+  },
+  {
+    "id": "Q10",
+    "stem": "关于 CTRL.EN 和 STAT.BUSY，哪些描述准确？",
+    "points": [
+      "K10"
+    ],
+    "type": "multi",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "EN 支持读写",
+        "explanation": "与字段权限一致",
+        "evidence": [
+          {
+            "source": "Sce90e845f7669aec0b9d",
+            "quote": "2.1.3 CTRL.EN 可读写，复位值为 0；STAT.BUSY 只读，写入忽略且不报错。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "EN 复位为 1",
+        "explanation": "复位值为 0",
+        "evidence": [
+          {
+            "source": "Sce90e845f7669aec0b9d",
+            "quote": "2.1.3 CTRL.EN 可读写，复位值为 0；STAT.BUSY 只读，写入忽略且不报错。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "BUSY 只读",
+        "explanation": "写操作不能改变它",
+        "evidence": [
+          {
+            "source": "Sce90e845f7669aec0b9d",
+            "quote": "2.1.3 CTRL.EN 可读写，复位值为 0；STAT.BUSY 只读，写入忽略且不报错。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "写 BUSY 会报错",
+        "explanation": "写入被静默忽略",
+        "evidence": [
+          {
+            "source": "Sce90e845f7669aec0b9d",
+            "quote": "2.1.3 CTRL.EN 可读写，复位值为 0；STAT.BUSY 只读，写入忽略且不报错。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "C"
+    ],
+    "explanation": "EN 可读写且复位为零，BUSY 为只读，写入忽略不报错。"
+  },
+  {
+    "id": "Q11",
+    "stem": "ERR 原为 0，MASK 恒为 0。硬件置位与软件写 1 同拍发生。更新后（ERR，IRQ）为何值？",
+    "points": [
+      "K11"
+    ],
+    "type": "single",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "0，0",
+        "explanation": "硬件置位不能被此次写操作覆盖",
+        "evidence": [
+          {
+            "source": "S80d665b9bc6713804d05",
+            "quote": "2.1.4 STAT.ERR 写 1 清零，写 0 保持；同一拍硬件置位与软件清零相遇时硬件置位优先。"
+          },
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "0，1",
+        "explanation": "置位生效，且 ERR 为零也不满足中断条件",
+        "evidence": [
+          {
+            "source": "S80d665b9bc6713804d05",
+            "quote": "2.1.4 STAT.ERR 写 1 清零，写 0 保持；同一拍硬件置位与软件清零相遇时硬件置位优先。"
+          },
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "1，0",
+        "explanation": "无屏蔽时置位会使 IRQ 为高",
+        "evidence": [
+          {
+            "source": "S80d665b9bc6713804d05",
+            "quote": "2.1.4 STAT.ERR 写 1 清零，写 0 保持；同一拍硬件置位与软件清零相遇时硬件置位优先。"
+          },
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "1，1",
+        "explanation": "硬件胜出并满足中断条件",
+        "evidence": [
+          {
+            "source": "S80d665b9bc6713804d05",
+            "quote": "2.1.4 STAT.ERR 写 1 清零，写 0 保持；同一拍硬件置位与软件清零相遇时硬件置位优先。"
+          },
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "D"
+    ],
+    "explanation": "硬件置位优先，得到 ERR=1。再代入未屏蔽的中断条件可得 IRQ=1。"
+  },
+  {
+    "id": "Q12",
+    "stem": "对 CTRL 保留位的处理，哪些符合规范？",
+    "points": [
+      "K12"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "读回上一次写入值，包括非零值",
+        "explanation": "读值恒零",
+        "evidence": [
+          {
+            "source": "S556f18bdc8c513204fcb",
+            "quote": "2.1.5 CTRL 保留位必须写 0，读回恒为 0；写入非零保留位使整笔写入被拒绝。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "写入须填零",
+        "explanation": "写值有强制限制",
+        "evidence": [
+          {
+            "source": "S556f18bdc8c513204fcb",
+            "quote": "2.1.5 CTRL 保留位必须写 0，读回恒为 0；写入非零保留位使整笔写入被拒绝。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "读取始终为零",
+        "explanation": "固定读回值与写历史无关",
+        "evidence": [
+          {
+            "source": "S556f18bdc8c513204fcb",
+            "quote": "2.1.5 CTRL 保留位必须写 0，读回恒为 0；写入非零保留位使整笔写入被拒绝。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "写入非零导致整笔写被拒",
+        "explanation": "拒绝范围包括其他字段",
+        "evidence": [
+          {
+            "source": "S556f18bdc8c513204fcb",
+            "quote": "2.1.5 CTRL 保留位必须写 0，读回恒为 0；写入非零保留位使整笔写入被拒绝。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B",
+      "C",
+      "D"
+    ],
+    "explanation": "保留位读零写零，违规会拒绝整个事务。"
+  },
+  {
+    "id": "Q13",
+    "stem": "LIMIT 刚复位，以下写入分别独立测试。哪些结果正确？",
+    "points": [
+      "K13"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "写 1 合法",
+        "explanation": "下限包含 1",
+        "evidence": [
+          {
+            "source": "S9939d0d015debf487e23",
+            "quote": "2.2.1 LIMIT 复位为 8，合法整数为 1 至 16（含）；越界写返回 RANGE 且旧值不变。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "写 16 返回 RANGE",
+        "explanation": "上限 16 也合法",
+        "evidence": [
+          {
+            "source": "S9939d0d015debf487e23",
+            "quote": "2.2.1 LIMIT 复位为 8，合法整数为 1 至 16（含）；越界写返回 RANGE 且旧值不变。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "写 0 后寄存器变成 0",
+        "explanation": "越界不会改值",
+        "evidence": [
+          {
+            "source": "S9939d0d015debf487e23",
+            "quote": "2.2.1 LIMIT 复位为 8，合法整数为 1 至 16（含）；越界写返回 RANGE 且旧值不变。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "写 17 返回 RANGE 并保持 8",
+        "explanation": "越界且旧值是复位值",
+        "evidence": [
+          {
+            "source": "S9939d0d015debf487e23",
+            "quote": "2.2.1 LIMIT 复位为 8，合法整数为 1 至 16（含）；越界写返回 RANGE 且旧值不变。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "D"
+    ],
+    "explanation": "合法范围是整数 1 至 16。越界时保留旧值并返回 RANGE，初值为 8。"
+  },
+  {
+    "id": "Q14",
+    "stem": "非调试态运行中把 MODE 从活动值 X 写为 Y（X≠Y），随后仍在运行中发 COMMIT。转为空闲后无新命令，活动值如何？",
+    "points": [
+      "K14"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "仍为 X",
+        "explanation": "运行中的提交被丢弃",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "写入时就变为 Y",
+        "explanation": "写仅到影子值",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "运行中的 COMMIT 使其变为 Y",
+        "explanation": "生效要求空闲时提交",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "转为空闲时自动变为 Y",
+        "explanation": "丢弃的命令不会排队",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A"
+    ],
+    "explanation": "普通运行写只改影子值，活动值需要在空闲时另发提交命令。"
+  },
+  {
+    "id": "Q15",
+    "stem": "运行中，活动和影子初值均为 X。调试态写入合法值 Y 后退出调试，普通运行态再写合法值 Z，未发提交。三值不同，此时（活动，影子）是哪组？",
+    "points": [
+      "K15"
+    ],
+    "type": "single",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "X，Z",
+        "explanation": "首次调试写已改变活动值",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          },
+          {
+            "source": "Sb060093b780df39ab246",
+            "quote": "2.2.3 调试态是 2.2.2 的唯一例外，调试态下写 MODE 立即更新活动值和影子值，不受忙闲影响。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "Y，Y",
+        "explanation": "第二次普通写会更新影子",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          },
+          {
+            "source": "Sb060093b780df39ab246",
+            "quote": "2.2.3 调试态是 2.2.2 的唯一例外，调试态下写 MODE 立即更新活动值和影子值，不受忙闲影响。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "Y，Z",
+        "explanation": "调试写双更新，普通写仅更新影子",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          },
+          {
+            "source": "Sb060093b780df39ab246",
+            "quote": "2.2.3 调试态是 2.2.2 的唯一例外，调试态下写 MODE 立即更新活动值和影子值，不受忙闲影响。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "Z，Z",
+        "explanation": "第二次写已不适用调试例外",
+        "evidence": [
+          {
+            "source": "S6c945127210e998b693b",
+            "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+          },
+          {
+            "source": "Sb060093b780df39ab246",
+            "quote": "2.2.3 调试态是 2.2.2 的唯一例外，调试态下写 MODE 立即更新活动值和影子值，不受忙闲影响。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "C"
+    ],
+    "explanation": "调试写立即将两值设为 Y。随后的普通运行写只能把影子改为 Z。"
+  },
+  {
+    "id": "Q16",
+    "stem": "选出 RST_N 的正确属性。",
+    "points": [
+      "K16"
+    ],
+    "type": "multi",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "低电平有效",
+        "explanation": "极性为低有效",
+        "evidence": [
+          {
+            "source": "S2b747794b4328795a122",
+            "quote": "3.1.1 RST_N 低电平有效，异步断言、同步释放。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "异步断言",
+        "explanation": "进入复位不等待同步释放逻辑",
+        "evidence": [
+          {
+            "source": "S2b747794b4328795a122",
+            "quote": "3.1.1 RST_N 低电平有效，异步断言、同步释放。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "高电平有效",
+        "explanation": "与规定极性相反",
+        "evidence": [
+          {
+            "source": "S2b747794b4328795a122",
+            "quote": "3.1.1 RST_N 低电平有效，异步断言、同步释放。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "异步释放",
+        "explanation": "解除复位要同步",
+        "evidence": [
+          {
+            "source": "S2b747794b4328795a122",
+            "quote": "3.1.1 RST_N 低电平有效，异步断言、同步释放。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "B"
+    ],
+    "explanation": "低有效复位采用异步断言、同步释放。"
+  },
+  {
+    "id": "Q17",
+    "stem": "外部复位拉高后的前五个上升沿编号 1–5。VALID 始终为 1，READY 仅在第 4 沿为 0，其余为 1。最早在哪一沿接收？",
+    "points": [
+      "K17"
+    ],
+    "type": "single",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "第 2 沿",
+        "explanation": "内部复位尚未释放",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sa3b8a9306f8e32be1891",
+            "quote": "3.1.2 外部 RST_N 拉高后，内部复位保持至第 3 个 CLK 上升沿，在该沿释放，首个允许接收的沿为其下一个上升沿。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "第 3 沿",
+        "explanation": "释放沿本身不允许接收",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sa3b8a9306f8e32be1891",
+            "quote": "3.1.2 外部 RST_N 拉高后，内部复位保持至第 3 个 CLK 上升沿，在该沿释放，首个允许接收的沿为其下一个上升沿。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "第 4 沿",
+        "explanation": "已开放但 READY 为低",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sa3b8a9306f8e32be1891",
+            "quote": "3.1.2 外部 RST_N 拉高后，内部复位保持至第 3 个 CLK 上升沿，在该沿释放，首个允许接收的沿为其下一个上升沿。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "第 5 沿",
+        "explanation": "复位限制解除且握手同时有效",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sa3b8a9306f8e32be1891",
+            "quote": "3.1.2 外部 RST_N 拉高后，内部复位保持至第 3 个 CLK 上升沿，在该沿释放，首个允许接收的沿为其下一个上升沿。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "D"
+    ],
+    "explanation": "第 3 沿释放，第 4 沿才开放且未握手，所以首次接收落在第 5 沿。"
+  },
+  {
+    "id": "Q18",
+    "stem": "比较冷复位与热复位，哪些说法正确？",
+    "points": [
+      "K18"
+    ],
+    "type": "multi",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "冷复位清空队列",
+        "explanation": "冷复位清两类状态",
+        "evidence": [
+          {
+            "source": "Sf42662d100cce0cf8155",
+            "quote": "3.1.3 冷复位清空队列和诊断计数器；热复位清空队列但保留诊断计数器。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "热复位清空诊断计数器",
+        "explanation": "该计数器被保留",
+        "evidence": [
+          {
+            "source": "Sf42662d100cce0cf8155",
+            "quote": "3.1.3 冷复位清空队列和诊断计数器；热复位清空队列但保留诊断计数器。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "热复位清空队列",
+        "explanation": "两类复位都清队列",
+        "evidence": [
+          {
+            "source": "Sf42662d100cce0cf8155",
+            "quote": "3.1.3 冷复位清空队列和诊断计数器；热复位清空队列但保留诊断计数器。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "冷复位清空诊断计数器",
+        "explanation": "冷复位不保留计数",
+        "evidence": [
+          {
+            "source": "Sf42662d100cce0cf8155",
+            "quote": "3.1.3 冷复位清空队列和诊断计数器；热复位清空队列但保留诊断计数器。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "explanation": "两种复位均清队列，只有热复位保留诊断计数器。"
+  },
+  {
+    "id": "Q19",
+    "stem": "复位已释放，连续计数初始为零，EN 始终为 1，四个沿的 LOCK 依次为 1、0、1、1。最早何时满足启动条件？",
+    "points": [
+      "K19"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "第 3 沿",
+        "explanation": "前一个沿为低，不能累计首沿",
+        "evidence": [
+          {
+            "source": "Sd4aafa9ad58051be522c",
+            "quote": "3.2.1 内部复位释放后，仅当 EN=1 且 LOCK 连续两个采样沿为 1 时才启动；LOCK 中途为 0 则连续计数归零。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "第 4 沿",
+        "explanation": "第 3 和第 4 沿连续为高",
+        "evidence": [
+          {
+            "source": "Sd4aafa9ad58051be522c",
+            "quote": "3.2.1 内部复位释放后，仅当 EN=1 且 LOCK 连续两个采样沿为 1 时才启动；LOCK 中途为 0 则连续计数归零。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "第 1 沿",
+        "explanation": "只有一次有效采样",
+        "evidence": [
+          {
+            "source": "Sd4aafa9ad58051be522c",
+            "quote": "3.2.1 内部复位释放后，仅当 EN=1 且 LOCK 连续两个采样沿为 1 时才启动；LOCK 中途为 0 则连续计数归零。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "第 2 沿",
+        "explanation": "低值使连续计数归零",
+        "evidence": [
+          {
+            "source": "Sd4aafa9ad58051be522c",
+            "quote": "3.2.1 内部复位释放后，仅当 EN=1 且 LOCK 连续两个采样沿为 1 时才启动；LOCK 中途为 0 则连续计数归零。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B"
+    ],
+    "explanation": "第二沿归零，从第三沿重新计算连续两个高电平。"
+  },
+  {
+    "id": "Q20",
+    "stem": "按 START 前检查要求，哪些操作或判断合规？",
+    "points": [
+      "K20"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "保留旧 ERR 直接启动",
+        "explanation": "明令禁止带旧错误启动",
+        "evidence": [
+          {
+            "source": "S7c144000e3c99e7ce2a5",
+            "quote": "3.2.2 发出 START 前建议读取 STAT，必须清除旧 ERR；允许跳过读取，禁止带旧 ERR 启动。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "清除旧 ERR 后跳过读取 STAT",
+        "explanation": "读状态可省略",
+        "evidence": [
+          {
+            "source": "S7c144000e3c99e7ce2a5",
+            "quote": "3.2.2 发出 START 前建议读取 STAT，必须清除旧 ERR；允许跳过读取，禁止带旧 ERR 启动。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "认定每次必须读取 STAT",
+        "explanation": "这是建议动作",
+        "evidence": [
+          {
+            "source": "S7c144000e3c99e7ce2a5",
+            "quote": "3.2.2 发出 START 前建议读取 STAT，必须清除旧 ERR；允许跳过读取，禁止带旧 ERR 启动。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "将清除旧 ERR 作为必要条件",
+        "explanation": "清旧错误是硬约束",
+        "evidence": [
+          {
+            "source": "S7c144000e3c99e7ce2a5",
+            "quote": "3.2.2 发出 START 前建议读取 STAT，必须清除旧 ERR；允许跳过读取，禁止带旧 ERR 启动。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B",
+      "D"
+    ],
+    "explanation": "建议读状态但可以跳过；启动前必须清除旧错误。"
+  },
+  {
+    "id": "Q21",
+    "stem": "ALMOST_FULL 初始为 0，空位依次变为 3、4、5、6，逐次按规则更新。四次更新后的标志依次为？",
+    "points": [
+      "K21"
+    ],
+    "type": "single",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "0、0、0、0",
+        "explanation": "3 个空位已触发置位",
+        "evidence": [
+          {
+            "source": "S8e5d4b4b1e27f8d6672b",
+            "quote": "4.1.1 接收队列容量为 16 个字，剩余空位小于 4 时置 ALMOST_FULL，恢复到至少 6 个空位才清除。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "1、0、0、0",
+        "explanation": "恢复到 4 还不能清除",
+        "evidence": [
+          {
+            "source": "S8e5d4b4b1e27f8d6672b",
+            "quote": "4.1.1 接收队列容量为 16 个字，剩余空位小于 4 时置 ALMOST_FULL，恢复到至少 6 个空位才清除。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "1、1、1、0",
+        "explanation": "在中间区间保留此前置位状态",
+        "evidence": [
+          {
+            "source": "S8e5d4b4b1e27f8d6672b",
+            "quote": "4.1.1 接收队列容量为 16 个字，剩余空位小于 4 时置 ALMOST_FULL，恢复到至少 6 个空位才清除。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "1、1、1、1",
+        "explanation": "6 个空位已满足清除条件",
+        "evidence": [
+          {
+            "source": "S8e5d4b4b1e27f8d6672b",
+            "quote": "4.1.1 接收队列容量为 16 个字，剩余空位小于 4 时置 ALMOST_FULL，恢复到至少 6 个空位才清除。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "C"
+    ],
+    "explanation": "小于 4 时置位，随后 4 和 5 仍保持，达到 6 后清零。"
+  },
+  {
+    "id": "Q22",
+    "stem": "拍初队列已满，同时请求出队和入队。本拍的执行结果是？",
+    "points": [
+      "K22"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "仅出队",
+        "explanation": "释放的空位下一拍可用",
+        "evidence": [
+          {
+            "source": "Sb3f6ffbc501b6b5786a8",
+            "quote": "4.1.2 满队列在本拍有出队请求时仍禁止入队，出队正常执行，下一拍才允许使用释放的空位。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "仅入队",
+        "explanation": "满时禁止入队且出队正常",
+        "evidence": [
+          {
+            "source": "Sb3f6ffbc501b6b5786a8",
+            "quote": "4.1.2 满队列在本拍有出队请求时仍禁止入队，出队正常执行，下一拍才允许使用释放的空位。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "两者都执行",
+        "explanation": "不允许同拍复用空位",
+        "evidence": [
+          {
+            "source": "Sb3f6ffbc501b6b5786a8",
+            "quote": "4.1.2 满队列在本拍有出队请求时仍禁止入队，出队正常执行，下一拍才允许使用释放的空位。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "两者都不执行",
+        "explanation": "出队仍会进行",
+        "evidence": [
+          {
+            "source": "Sb3f6ffbc501b6b5786a8",
+            "quote": "4.1.2 满队列在本拍有出队请求时仍禁止入队，出队正常执行，下一拍才允许使用释放的空位。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A"
+    ],
+    "explanation": "满队列先执行出队，新空位到下一拍才开放。"
+  },
+  {
+    "id": "Q23",
+    "stem": "拍初队列为空，同时请求写入新字并出队。拍末新字去向如何？",
+    "points": [
+      "K23"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "直接交付，没有入队",
+        "explanation": "禁止直通转发",
+        "evidence": [
+          {
+            "source": "S86b31e4d810fb2c9ad3d",
+            "quote": "4.1.3 空队列同拍请求入队和出队时仅执行入队，不支持直通转发。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "入队后立即出队",
+        "explanation": "本拍不执行出队",
+        "evidence": [
+          {
+            "source": "S86b31e4d810fb2c9ad3d",
+            "quote": "4.1.3 空队列同拍请求入队和出队时仅执行入队，不支持直通转发。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "被拒绝，队列仍空",
+        "explanation": "入队会执行",
+        "evidence": [
+          {
+            "source": "S86b31e4d810fb2c9ad3d",
+            "quote": "4.1.3 空队列同拍请求入队和出队时仅执行入队，不支持直通转发。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "留在队列等待后续出队",
+        "explanation": "本拍仅执行入队",
+        "evidence": [
+          {
+            "source": "S86b31e4d810fb2c9ad3d",
+            "quote": "4.1.3 空队列同拍请求入队和出队时仅执行入队，不支持直通转发。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "D"
+    ],
+    "explanation": "空队列不直通，因此新字只会进入队列。"
+  },
+  {
+    "id": "Q24",
+    "stem": "常规仲裁时，后台请求先到，随后实时请求到达，最后紧急请求到达。三者都在等待，先服务谁？",
+    "points": [
+      "K24"
+    ],
+    "type": "single",
+    "difficulty": "easy",
+    "options": [
+      {
+        "id": "A",
+        "text": "最早的后台请求",
+        "explanation": "先到先服务仅限同级",
+        "evidence": [
+          {
+            "source": "S4df172d3b558901afff1",
+            "quote": "4.1.4 常规仲裁优先级从高到低为紧急、实时、后台；同级按到达顺序服务。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "最后的紧急请求",
+        "explanation": "紧急级别最高",
+        "evidence": [
+          {
+            "source": "S4df172d3b558901afff1",
+            "quote": "4.1.4 常规仲裁优先级从高到低为紧急、实时、后台；同级按到达顺序服务。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "居中的实时请求",
+        "explanation": "优先于后台但低于紧急",
+        "evidence": [
+          {
+            "source": "S4df172d3b558901afff1",
+            "quote": "4.1.4 常规仲裁优先级从高到低为紧急、实时、后台；同级按到达顺序服务。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "后台与紧急并列最高",
+        "explanation": "两者级别不同",
+        "evidence": [
+          {
+            "source": "S4df172d3b558901afff1",
+            "quote": "4.1.4 常规仲裁优先级从高到低为紧急、实时、后台；同级按到达顺序服务。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B"
+    ],
+    "explanation": "不同级别先比较优先级，紧急优先于实时和后台。"
+  },
+  {
+    "id": "Q25",
+    "stem": "计数初始为 0，VALID 连续为高。第 1–5 沿 READY 为低，第 6 沿为高，第 7 沿起持续为低。首次超时在何时？",
+    "points": [
+      "K25"
+    ],
+    "type": "single",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "第 14 拍末",
+        "explanation": "从第 7 拍计为 1，加七拍到 14",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sdbbb655837fe73491d7a",
+            "quote": "4.2.1 从首次 VALID=1 且 READY=0 的沿开始计为等待第 1 拍，连续等待到第 8 拍末触发超时；中间任一拍按 1.1.2 接收成功即清零等待计数。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "第 8 拍末",
+        "explanation": "忽略了第 6 沿的接收",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sdbbb655837fe73491d7a",
+            "quote": "4.2.1 从首次 VALID=1 且 READY=0 的沿开始计为等待第 1 拍，连续等待到第 8 拍末触发超时；中间任一拍按 1.1.2 接收成功即清零等待计数。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "第 13 拍末",
+        "explanation": "把成功接收的沿也计入了等待",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sdbbb655837fe73491d7a",
+            "quote": "4.2.1 从首次 VALID=1 且 READY=0 的沿开始计为等待第 1 拍，连续等待到第 8 拍末触发超时；中间任一拍按 1.1.2 接收成功即清零等待计数。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "第 15 拍末",
+        "explanation": "第 7 拍已是等待第 1 拍而非第 0 拍",
+        "evidence": [
+          {
+            "source": "Se84abcafadeafb4a5727",
+            "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+          },
+          {
+            "source": "Sdbbb655837fe73491d7a",
+            "quote": "4.2.1 从首次 VALID=1 且 READY=0 的沿开始计为等待第 1 拍，连续等待到第 8 拍末触发超时；中间任一拍按 1.1.2 接收成功即清零等待计数。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A"
+    ],
+    "explanation": "第 6 沿满足接收并清零，随后第 7 至 14 拍形成连续八拍等待。"
+  },
+  {
+    "id": "Q26",
+    "stem": "发生超时后，哪些处理满足恢复要求？",
+    "points": [
+      "K26"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "撤回本次请求",
+        "explanation": "这是强制动作",
+        "evidence": [
+          {
+            "source": "S1860367eff981c8d3052",
+            "quote": "4.2.2 超时后必须撤回请求并记录 TIMEOUT；允许重试，重试前必须空等至少 2 个完整拍。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "记录 TIMEOUT",
+        "explanation": "规范要求留下超时记录",
+        "evidence": [
+          {
+            "source": "S1860367eff981c8d3052",
+            "quote": "4.2.2 超时后必须撤回请求并记录 TIMEOUT；允许重试，重试前必须空等至少 2 个完整拍。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "空等两个完整拍后再重试",
+        "explanation": "达到最短间隔且允许重试",
+        "evidence": [
+          {
+            "source": "S1860367eff981c8d3052",
+            "quote": "4.2.2 超时后必须撤回请求并记录 TIMEOUT；允许重试，重试前必须空等至少 2 个完整拍。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "只空等一拍便重试",
+        "explanation": "少于两个完整拍",
+        "evidence": [
+          {
+            "source": "S1860367eff981c8d3052",
+            "quote": "4.2.2 超时后必须撤回请求并记录 TIMEOUT；允许重试，重试前必须空等至少 2 个完整拍。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "B",
+      "C"
+    ],
+    "explanation": "撤回并记录是必需动作；如要重试，先空等至少两拍。"
+  },
+  {
+    "id": "Q27",
+    "stem": "以下独立情况中，哪些判断成立？",
+    "points": [
+      "K27"
+    ],
+    "type": "multi",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "ERR=0、MASK=0 时 IRQ 高",
+        "explanation": "缺少有效错误",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "ERR=1、MASK=0 时 IRQ 高",
+        "explanation": "同时满足两个条件",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "只修改 MASK 不会清除已置位的 ERR",
+        "explanation": "屏蔽不改变错误位",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "ERR=1、MASK=1 时 IRQ 高",
+        "explanation": "此时已屏蔽",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B",
+      "C"
+    ],
+    "explanation": "IRQ 只在错误有效且未屏蔽时为高，MASK 不修改 ERR。"
+  },
+  {
+    "id": "Q28",
+    "stem": "事件计数器当前为 254，随后分三拍各出现一次事件，无清零。最终读数是多少？",
+    "points": [
+      "K28"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "1",
+        "explanation": "这是按模回绕的结果",
+        "evidence": [
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "254",
+        "explanation": "第一拍仍能递增",
+        "evidence": [
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "257",
+        "explanation": "超过了饱和上限",
+        "evidence": [
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "255",
+        "explanation": "首次事件达到上限后保持",
+        "evidence": [
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "D"
+    ],
+    "explanation": "254 先增至 255，后两次不会再增加。"
+  },
+  {
+    "id": "Q29",
+    "stem": "要按规范读取一次快照，应使用哪种操作？",
+    "points": [
+      "K29"
+    ],
+    "type": "single",
+    "difficulty": "medium",
+    "options": [
+      {
+        "id": "A",
+        "text": "先读 HIGH 以锁存两半，再读 LOW",
+        "explanation": "锁存由读 LOW 触发",
+        "evidence": [
+          {
+            "source": "Sbaea3027658552905b4a",
+            "quote": "5.1.3 读取快照的顺序必须为先 LOW 后 HIGH；读 LOW 锁存两半，读 HIGH 返回锁存高半并解除锁存。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "先读 LOW 锁存两半，再读 HIGH 取锁存高半并解锁",
+        "explanation": "触发与释放的次序均正确",
+        "evidence": [
+          {
+            "source": "Sbaea3027658552905b4a",
+            "quote": "5.1.3 读取快照的顺序必须为先 LOW 后 HIGH；读 LOW 锁存两半，读 HIGH 返回锁存高半并解除锁存。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "先读 LOW 只锁存低半，再取实时高半",
+        "explanation": "高半也被锁存",
+        "evidence": [
+          {
+            "source": "Sbaea3027658552905b4a",
+            "quote": "5.1.3 读取快照的顺序必须为先 LOW 后 HIGH；读 LOW 锁存两半，读 HIGH 返回锁存高半并解除锁存。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "先读 HIGH 解除锁存，再用 LOW 完成本次快照",
+        "explanation": "违背规定的读取顺序",
+        "evidence": [
+          {
+            "source": "Sbaea3027658552905b4a",
+            "quote": "5.1.3 读取快照的顺序必须为先 LOW 后 HIGH；读 LOW 锁存两半，读 HIGH 返回锁存高半并解除锁存。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "B"
+    ],
+    "explanation": "读 LOW 同时锁存两半，随后读 HIGH 返回锁存的高半并解锁。"
+  },
+  {
+    "id": "Q30",
+    "stem": "维护模式，计数器原为 255，MASK=1、ERR=1 且二者保持。同拍清零并发生一次事件，哪些判断正确？",
+    "points": [
+      "K30"
+    ],
+    "type": "multi",
+    "difficulty": "hard",
+    "options": [
+      {
+        "id": "A",
+        "text": "更新后计数为 1",
+        "explanation": "先清零后计入一次",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          },
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          },
+          {
+            "source": "S98641126d05029459f21",
+            "quote": "5.1.4 维护模式下，若同拍发生事件和计数器清零，先清零再计入本拍事件；屏蔽中断不阻止计数。"
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "text": "计数仍饱和在 255",
+        "explanation": "清零会解除原饱和状态",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          },
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          },
+          {
+            "source": "S98641126d05029459f21",
+            "quote": "5.1.4 维护模式下，若同拍发生事件和计数器清零，先清零再计入本拍事件；屏蔽中断不阻止计数。"
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "text": "IRQ 为低",
+        "explanation": "屏蔽有效，错误虽存在也不拉高",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          },
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          },
+          {
+            "source": "S98641126d05029459f21",
+            "quote": "5.1.4 维护模式下，若同拍发生事件和计数器清零，先清零再计入本拍事件；屏蔽中断不阻止计数。"
+          }
+        ]
+      },
+      {
+        "id": "D",
+        "text": "本拍事件仍被计入",
+        "explanation": "屏蔽只影响中断，不阻止计数",
+        "evidence": [
+          {
+            "source": "S01d79ff41069fdb0e9ff",
+            "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+          },
+          {
+            "source": "Sb6693636208876d2e11b",
+            "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+          },
+          {
+            "source": "S98641126d05029459f21",
+            "quote": "5.1.4 维护模式下，若同拍发生事件和计数器清零，先清零再计入本拍事件；屏蔽中断不阻止计数。"
+          }
+        ]
+      }
+    ],
+    "answer": [
+      "A",
+      "C",
+      "D"
+    ],
+    "explanation": "维护态先清零再加一，屏蔽使 IRQ 保持低但不阻止计数。"
+  }
+]

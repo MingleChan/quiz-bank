@@ -1,0 +1,239 @@
+import re, unicodedata
+from functools import lru_cache
+from collections import Counter, defaultdict
+from difflib import SequenceMatcher
+from itertools import combinations
+import jsonschema
+from common import ROOT, check, read, digest, save
+
+
+@lru_cache
+def validator(name):
+    schema = read(ROOT / "schemas" / (name + ".schema.json"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def schema(name, item):
+    validator(name).validate(item)
+    check(
+        not re.search(r"�|ï¿½|â€|[\x00-\x08\x0b\x0c\x0e-\x1f]", str_values(item)),
+        f"{name} 乱码或控制符",
+    )
+
+
+def str_values(v):
+    if isinstance(v, dict):
+        return str_values(list(v.values()))
+    if isinstance(v, list):
+        return "\n".join(map(str_values, v))
+    return str(v)
+
+
+def norm(s):
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s)).casefold()
+
+
+def unique(items):
+    check(isinstance(items, list), "需要 JSON 数组")
+    out = {}
+    for item in items:
+        key = item["id"]
+        check(key not in out, "重复 ID " + str(key))
+        out[key] = item
+    return out
+
+
+def verify_sources(work):
+    sources = read(work / "sources.json")
+    manifest = read(work / "manifest.json")
+    files = {d["file"]: d for d in manifest["documents"]}
+    for sid, b in sources.items():
+        validator("source").validate(b)
+        check(sid == b["id"] and b["file"] in files, "非法 Source ID")
+        limit = files[b["file"]]["pages"]
+        check(
+            (limit is None and b["page"] is None)
+            or (limit and b["page"] and b["page"] <= limit),
+            "页码越界或虚构页码",
+        )
+    check(digest(sources) == manifest["source_hash"], "原文索引已改变，请重新 scan")
+    return sources, manifest
+
+
+def evidence(items, sources):
+    for e in items:
+        sid = e["source"]
+        check(sid in sources, "不存在的 Source ID " + sid)
+        b = sources[sid]
+        check(
+            not b["issue"] and e["quote"] in b["text"],
+            "无法核实引用 " + sid + " " + b["location"],
+        )
+
+
+def progress(work, sources):
+    facts = read(work / "facts.json", {})
+    statuses = {}
+    for sid, b in sources.items():
+        facts_here = facts.get(sid)
+        if b["issue"]:
+            state = "FAILED"
+        elif facts_here is None:
+            state = "TODO"
+        else:
+            check(
+                isinstance(facts_here, list)
+                and all(isinstance(x, str) and x.strip() for x in facts_here),
+                "知识点须为字符串数组 " + sid,
+            )
+            state = "DONE" if facts_here else "NO_POINT"
+        statuses[sid] = state
+    save(work / "progress.json", statuses)
+    return statuses, {k: facts[k] for k, v in statuses.items() if v == "DONE"}
+
+
+def inventory(work, sources):
+    states, facts = progress(work, sources)
+    check("TODO" not in states.values(), "尚有未处理内容块，请运行 next")
+    points = unique(read(work / "knowledge.json"))
+    linked = set()
+    names = defaultdict(list)
+    for k, p in points.items():
+        schema("knowledge", p)
+        evidence(p["evidence"], sources)
+        check(set(p["related"]) <= points.keys() - {k}, "关联考点不存在或自引用 " + k)
+        linked.update(e["source"] for e in p["evidence"])
+        names[norm(p["name"])].append(p)
+    check(not facts.keys() - linked, "存在未归并知识块 " + str(facts.keys() - linked))
+    check(linked <= facts.keys(), "引用了未提取知识的块 " + str(linked - facts.keys()))
+    for group in names.values():
+        if len(group) > 1:
+            check(
+                all(p["conflict"].strip() for p in group),
+                "同名考点须合并或标明冲突 " + group[0]["name"],
+            )
+    return points, states, facts
+
+
+def validate(q, points, sources, c):
+    schema("question", q)
+    g = c["generation"]
+    opts = q["options"]
+    ids = unique(opts)
+    check(g["min_options"] <= len(opts) <= g["max_options"], "选项数量不符")
+    check(set(q["answer"]) <= ids.keys(), "答案越界")
+    n = len(q["answer"])
+    check(n == 1 if q["type"] == "single" else 2 <= n < len(opts), "正确选项数量错误")
+    check(len({norm(o["text"]) for o in opts}) == len(opts), "重复选项")
+    banned = {
+        e["source"] for p in points.values() if p["conflict"] for e in p["evidence"]
+    }
+    used = set()
+    for o in opts:
+        check(
+            not re.search(
+                r"以上(都|皆|全)|全(部|都)正确|[A-F](和|与|、)[A-F].*正确|(?:all|none) of the above",
+                o["text"],
+                re.I,
+            ),
+            "组合或歧义选项",
+        )
+        evidence(o["evidence"], sources)
+        used.update(e["source"] for e in o["evidence"])
+    check(not used & banned, "使用冲突证据")
+    for k in q["points"]:
+        check(k in points and not points[k]["conflict"], "考点不存在或有争议 " + k)
+        check(
+            any(e["source"] in used for e in points[k]["evidence"]),
+            "未引用关联考点 " + k,
+        )
+
+
+def inspect_bank(work, points, sources, c):
+    qs = read(work / "questions.json", [])
+    try:
+        unique(qs)
+        stems = set()
+        for q in qs:
+            validate(q, points, sources, c)
+            stem = norm(q["stem"])
+            check(stem not in stems, "重复题干 " + q["id"])
+            stems.add(stem)
+    except (ValueError, KeyError, jsonschema.ValidationError) as exc:
+        log = read(work / "invalid.json", [])
+        row = dict(batch=digest(qs), error=str(exc), status="REVISE")
+        if row not in log:
+            save(work / "invalid.json", log + [row])
+        raise
+    return qs
+
+
+def token(q, points):
+    return digest([q, [points[k] for k in q["points"]]])
+
+
+def blind(q, points, sources):
+    ids = dict.fromkeys(e["source"] for o in q["options"] for e in o["evidence"])
+    return dict(
+        id=q["id"],
+        token=token(q, points),
+        type=q["type"],
+        stem=q["stem"],
+        options=[dict(id=o["id"], text=o["text"]) for o in q["options"]],
+        context=[sources[k] for k in sorted(ids)],
+    )
+
+
+def global_checks(qs):
+    issues = []
+    for a, b in combinations(qs, 2):
+        pair = a["id"] + " / " + b["id"]
+        if SequenceMatcher(None, norm(a["stem"]), norm(b["stem"])).ratio() >= 0.78:
+            issues.append(pair + " 题干近似")
+        for x, y in ((a, b), (b, a)):
+            for o in x["options"]:
+                if (
+                    o["id"] in x["answer"]
+                    and len(o["text"]) >= 6
+                    and norm(o["text"]) in norm(y["stem"])
+                ):
+                    issues.append(pair + " 可能泄题")
+    count = Counter(k for q in qs for k in q["points"])
+    issues.extend(k + " 重复考查超过三次" for k, n in count.items() if n > 3)
+    return issues
+
+
+def audit(work, qs, points, c):
+    reviews = unique(read(work / "reviews.json", []))
+    history = read(work / "history.json", [])
+    results = []
+    passed = []
+    # Never carry a verdict over to changed options, evidence or point definitions.
+    for q in qs:
+        key = q["id"]
+        h = token(q, points)
+        r = reviews.get(key)
+        attempts = list(
+            dict.fromkeys(
+                x["token"] for x in history if x["id"] == key and x.get("method")
+            )
+        )
+        if r:
+            schema("review", r)
+        if not r or r["token"] != h:
+            result = dict(id=key, token=h, status="PENDING", reason="无当前版本复核")
+        else:
+            result = r.copy()
+            if r["status"] == "PASS" and set(q["answer"]) != set(r["answer"]):
+                result.update(status="REVISE", reason="复核答案不一致。" + r["reason"])
+            if h not in attempts and len(attempts) > c["quality"]["max_retries"]:
+                result.update(status="REJECT", reason="已超过重试上限")
+        result["expected"] = q["answer"]
+        results.append(result)
+        if result not in history:
+            history.append(result)
+        if result["status"] == "PASS":
+            passed.append(q)
+    save(work / "history.json", history)
+    return passed, results, history

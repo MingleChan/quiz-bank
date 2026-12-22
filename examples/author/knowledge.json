@@ -1,0 +1,676 @@
+[
+  {
+    "id": "K01",
+    "name": "拍的定义",
+    "category": "概念",
+    "priority": "P1",
+    "reason": "决定所有等待时间的换算",
+    "pitfall": "混用半周期",
+    "description": "以相邻 CLK 上升沿作为一个拍的两个端点。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S5251cd3169689114b41b",
+        "quote": "1.1.1 一个拍定义为相邻两个 CLK 上升沿间的时间。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K02",
+    "name": "接收事件",
+    "category": "触发",
+    "priority": "P0",
+    "reason": "决定数据是否交付",
+    "pitfall": "忽略采样沿",
+    "description": "接收要求在上升沿采到 VALID 与 READY 同为 1。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Se84abcafadeafb4a5727",
+        "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K03",
+    "name": "背压保护",
+    "category": "约束",
+    "priority": "P0",
+    "reason": "违规会改变待交付内容",
+    "pitfall": "将旁带等同数据",
+    "description": "握手前发送端须稳住有效标志和数据，READY 与 TAG 可变。",
+    "related": [
+      "K02"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S2fc35862cd315a011ec9",
+        "quote": "1.1.3 VALID 已置位但未获接收时，发送端必须保持 VALID 和 DATA 不变；接收端可以改变 READY，发送端允许改变旁带 TAG。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K04",
+    "name": "数据位宽",
+    "category": "参数",
+    "priority": "P2",
+    "reason": "确定数据字段边界",
+    "pitfall": "误算旁带",
+    "description": "DATA 独占 32 bit，另有 4 bit 的 TAG。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sd2cf3f65b65458aacf4b",
+        "quote": "1.1.4 DATA 总宽度为 32 bit；TAG 单独占 4 bit，不计入 DATA。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K05",
+    "name": "频率窗口",
+    "category": "表格",
+    "priority": "P0",
+    "reason": "工作条件具有双边限制",
+    "pitfall": "把闭区间看成开区间",
+    "description": "表 1 给出 80 至 120 MHz，两个端点均有效。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S0971eac3487752fe60ea",
+        "quote": "表 1 额定工作条件（上下限均包含）"
+      },
+      {
+        "source": "S59977421ab07de72f132",
+        "quote": "项目"
+      },
+      {
+        "source": "Sb6c9c595b67a080fb113",
+        "quote": "下限"
+      },
+      {
+        "source": "S1a4877eda07a5930072b",
+        "quote": "上限"
+      },
+      {
+        "source": "S6cee2ebfda78e2aa072d",
+        "quote": "CLK 频率"
+      },
+      {
+        "source": "S5f0b9f6edef85f333b54",
+        "quote": "80 MHz"
+      },
+      {
+        "source": "Sae488fc1045ce9d4043d",
+        "quote": "120 MHz"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K06",
+    "name": "输入时序",
+    "category": "边界",
+    "priority": "P0",
+    "reason": "采样需同时满足双约束",
+    "pitfall": "调换建立和保持",
+    "description": "建立和保持须分别达到 2 ns 和 1 ns，不能用一项余量补另一项。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sc0df3630414dcc4026ef",
+        "quote": "1.2.1 在额定窗口内，输入建立时间至少为 2 ns，保持时间至少为 1 ns，二者均以采样沿为基准。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K07",
+    "name": "时钟策略",
+    "category": "约束强度",
+    "priority": "P1",
+    "reason": "建议与禁止并存",
+    "pitfall": "将建议视作唯一值",
+    "description": "占空比允许 45% 至 55%，推荐 50%，运行中不得停钟。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S74b4cf5c709052f12949",
+        "quote": "1.2.2 CLK 占空比必须在闭区间 [45%, 55%]，建议取 50%；禁止运行中停钟。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K08",
+    "name": "状态偏移",
+    "category": "地址",
+    "priority": "P2",
+    "reason": "区分相邻寄存器",
+    "pitfall": "混用 CTRL 地址",
+    "description": "STAT 的字节偏移为 0x14，CTRL 为 0x10。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sc04c04b5629b98af632a",
+        "quote": "2.1.1 CTRL 的字节偏移为 0x10，STAT 的字节偏移为 0x14。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K09",
+    "name": "非对齐拒绝",
+    "category": "异常",
+    "priority": "P0",
+    "reason": "失败时必须无副作用",
+    "pitfall": "仅检查宽度",
+    "description": "即使宽度符合，地址未按四字节对齐也必须无副作用地拒绝。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S79f4b121c3b79af7f447",
+        "quote": "2.1.2 只接受地址为 4 的整数倍且宽度为 32 bit 的访问，其余访问返回 ALIGN，不改变寄存器。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K10",
+    "name": "字段权限",
+    "category": "访问属性",
+    "priority": "P1",
+    "reason": "影响初始化与写操作",
+    "pitfall": "混淆只读和报错",
+    "description": "EN 可读写且复位为零，BUSY 为只读，写入忽略不报错。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sce90e845f7669aec0b9d",
+        "quote": "2.1.3 CTRL.EN 可读写，复位值为 0；STAT.BUSY 只读，写入忽略且不报错。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K11",
+    "name": "置位竞争",
+    "category": "优先级",
+    "priority": "P0",
+    "reason": "同拍竞争影响中断输出",
+    "pitfall": "认为软件清零优先",
+    "description": "硬件置位优先，得到 ERR=1。再代入未屏蔽的中断条件可得 IRQ=1。",
+    "related": [
+      "K27"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S80d665b9bc6713804d05",
+        "quote": "2.1.4 STAT.ERR 写 1 清零，写 0 保持；同一拍硬件置位与软件清零相遇时硬件置位优先。"
+      },
+      {
+        "source": "S01d79ff41069fdb0e9ff",
+        "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K12",
+    "name": "保留位",
+    "category": "写保护",
+    "priority": "P1",
+    "reason": "一次违规影响整笔事务",
+    "pitfall": "当作仅忽略保留位",
+    "description": "保留位读零写零，违规会拒绝整个事务。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S556f18bdc8c513204fcb",
+        "quote": "2.1.5 CTRL 保留位必须写 0，读回恒为 0；写入非零保留位使整笔写入被拒绝。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K13",
+    "name": "LIMIT 校验",
+    "category": "参数",
+    "priority": "P1",
+    "reason": "有复位值和错误处理",
+    "pitfall": "将复位值作为上界",
+    "description": "合法范围是整数 1 至 16。越界时保留旧值并返回 RANGE，初值为 8。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S9939d0d015debf487e23",
+        "quote": "2.2.1 LIMIT 复位为 8，合法整数为 1 至 16（含）；越界写返回 RANGE 且旧值不变。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K14",
+    "name": "影子生效",
+    "category": "流程",
+    "priority": "P0",
+    "reason": "决定配置切换时刻",
+    "pitfall": "误把丢弃当延迟",
+    "description": "普通运行写只改影子值，活动值需要在空闲时另发提交命令。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S6c945127210e998b693b",
+        "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K15",
+    "name": "调试例外",
+    "category": "例外",
+    "priority": "P0",
+    "reason": "覆盖一般生效规则",
+    "pitfall": "忽略模式优先级",
+    "description": "调试写立即将两值设为 Y。随后的普通运行写只能把影子改为 Z。",
+    "related": [
+      "K14"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S6c945127210e998b693b",
+        "quote": "2.2.2 运行时对 MODE 的合法写仅更新影子值；空闲时收到 COMMIT 才将影子值复制到活动值，运行时收到的 COMMIT 直接丢弃。"
+      },
+      {
+        "source": "Sb060093b780df39ab246",
+        "quote": "2.2.3 调试态是 2.2.2 的唯一例外，调试态下写 MODE 立即更新活动值和影子值，不受忙闲影响。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K16",
+    "name": "复位极性",
+    "category": "同步",
+    "priority": "P0",
+    "reason": "决定复位控制",
+    "pitfall": "颠倒断言与释放",
+    "description": "低有效复位采用异步断言、同步释放。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S2b747794b4328795a122",
+        "quote": "3.1.1 RST_N 低电平有效，异步断言、同步释放。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K17",
+    "name": "首字时刻",
+    "category": "跨章时序",
+    "priority": "P0",
+    "reason": "结合复位门控和接收条件",
+    "pitfall": "把释放沿当可接收沿",
+    "description": "第 3 沿释放，第 4 沿才开放且未握手，所以首次接收落在第 5 沿。",
+    "related": [
+      "K02",
+      "K16"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Se84abcafadeafb4a5727",
+        "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+      },
+      {
+        "source": "Sa3b8a9306f8e32be1891",
+        "quote": "3.1.2 外部 RST_N 拉高后，内部复位保持至第 3 个 CLK 上升沿，在该沿释放，首个允许接收的沿为其下一个上升沿。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K18",
+    "name": "复位范围",
+    "category": "分类",
+    "priority": "P1",
+    "reason": "数据保留依复位类型而异",
+    "pitfall": "误清诊断信息",
+    "description": "两种复位均清队列，只有热复位保留诊断计数器。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sf42662d100cce0cf8155",
+        "quote": "3.1.3 冷复位清空队列和诊断计数器；热复位清空队列但保留诊断计数器。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K19",
+    "name": "启动门控",
+    "category": "触发",
+    "priority": "P0",
+    "reason": "连续采样是启动前提",
+    "pitfall": "累计不连续高值",
+    "description": "第二沿归零，从第三沿重新计算连续两个高电平。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sd4aafa9ad58051be522c",
+        "quote": "3.2.1 内部复位释放后，仅当 EN=1 且 LOCK 连续两个采样沿为 1 时才启动；LOCK 中途为 0 则连续计数归零。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K20",
+    "name": "启动前检查",
+    "category": "强制性",
+    "priority": "P1",
+    "reason": "区分流程要求和建议",
+    "pitfall": "允许跳读不等于允许带错",
+    "description": "建议读状态但可以跳过；启动前必须清除旧错误。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S7c144000e3c99e7ce2a5",
+        "quote": "3.2.2 发出 START 前建议读取 STAT，必须清除旧 ERR；允许跳过读取，禁止带旧 ERR 启动。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K21",
+    "name": "空位滞回",
+    "category": "状态转换",
+    "priority": "P0",
+    "reason": "上下阈值不同",
+    "pitfall": "恢复条件与触发条件混用",
+    "description": "小于 4 时置位，随后 4 和 5 仍保持，达到 6 后清零。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S8e5d4b4b1e27f8d6672b",
+        "quote": "4.1.1 接收队列容量为 16 个字，剩余空位小于 4 时置 ALMOST_FULL，恢复到至少 6 个空位才清除。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K22",
+    "name": "满队列并发",
+    "category": "边界",
+    "priority": "P1",
+    "reason": "满时禁止同拍复用",
+    "pitfall": "误认为无气泡替换",
+    "description": "满队列先执行出队，新空位到下一拍才开放。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sb3f6ffbc501b6b5786a8",
+        "quote": "4.1.2 满队列在本拍有出队请求时仍禁止入队，出队正常执行，下一拍才允许使用释放的空位。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K23",
+    "name": "空队列并发",
+    "category": "边界",
+    "priority": "P1",
+    "reason": "空时无直通路径",
+    "pitfall": "把新字转给读取者",
+    "description": "空队列不直通，因此新字只会进入队列。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S86b31e4d810fb2c9ad3d",
+        "quote": "4.1.3 空队列同拍请求入队和出队时仅执行入队，不支持直通转发。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K24",
+    "name": "常规仲裁",
+    "category": "优先级",
+    "priority": "P2",
+    "reason": "确定服务次序",
+    "pitfall": "跨级按时间排序",
+    "description": "不同级别先比较优先级，紧急优先于实时和后台。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S4df172d3b558901afff1",
+        "quote": "4.1.4 常规仲裁优先级从高到低为紧急、实时、后台；同级按到达顺序服务。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "easy"
+  },
+  {
+    "id": "K25",
+    "name": "超时重计",
+    "category": "跨章计时",
+    "priority": "P0",
+    "reason": "握手会重置等待窗口",
+    "pitfall": "把握手沿计为新等待首拍",
+    "description": "第 6 沿满足接收并清零，随后第 7 至 14 拍形成连续八拍等待。",
+    "related": [
+      "K02"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Se84abcafadeafb4a5727",
+        "quote": "1.1.2 仅在 CLK 上升沿同时采到 VALID=1 且 READY=1 时接收一个字，其他取值组合均不接收。"
+      },
+      {
+        "source": "Sdbbb655837fe73491d7a",
+        "quote": "4.2.1 从首次 VALID=1 且 READY=0 的沿开始计为等待第 1 拍，连续等待到第 8 拍末触发超时；中间任一拍按 1.1.2 接收成功即清零等待计数。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K26",
+    "name": "超时处置",
+    "category": "异常",
+    "priority": "P1",
+    "reason": "恢复动作受限",
+    "pitfall": "把允许重试当立即重试",
+    "description": "撤回并记录是必需动作；如要重试，先空等至少两拍。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S1860367eff981c8d3052",
+        "quote": "4.2.2 超时后必须撤回请求并记录 TIMEOUT；允许重试，重试前必须空等至少 2 个完整拍。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K27",
+    "name": "中断屏蔽",
+    "category": "逻辑",
+    "priority": "P0",
+    "reason": "输出受两字段共同控制",
+    "pitfall": "将屏蔽视作清错",
+    "description": "IRQ 只在错误有效且未屏蔽时为高，MASK 不修改 ERR。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S01d79ff41069fdb0e9ff",
+        "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K28",
+    "name": "计数饱和",
+    "category": "数值边界",
+    "priority": "P1",
+    "reason": "上溢行为影响统计",
+    "pitfall": "误用回绕",
+    "description": "254 先增至 255，后两次不会再增加。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sb6693636208876d2e11b",
+        "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K29",
+    "name": "快照读取",
+    "category": "流程",
+    "priority": "P1",
+    "reason": "读取顺序保证成对快照",
+    "pitfall": "误解锁存的触发动作",
+    "description": "读 LOW 同时锁存两半，随后读 HIGH 返回锁存的高半并解锁。",
+    "related": [],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "Sbaea3027658552905b4a",
+        "quote": "5.1.3 读取快照的顺序必须为先 LOW 后 HIGH；读 LOW 锁存两半，读 HIGH 返回锁存高半并解除锁存。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K30",
+    "name": "维护计数",
+    "category": "跨章竞争",
+    "priority": "P0",
+    "reason": "清零顺序与屏蔽相互独立",
+    "pitfall": "混淆计数和中断",
+    "description": "维护态先清零再加一，屏蔽使 IRQ 保持低但不阻止计数。",
+    "related": [
+      "K27",
+      "K28"
+    ],
+    "conflict": "",
+    "evidence": [
+      {
+        "source": "S01d79ff41069fdb0e9ff",
+        "quote": "5.1.1 IRQ 为高有效电平信号，当且仅当 ERR=1 且 MASK=0 时为高；改变 MASK 不改变 ERR。"
+      },
+      {
+        "source": "Sb6693636208876d2e11b",
+        "quote": "5.1.2 事件计数器为 8 bit 无符号饱和计数器，每次事件递增 1，达到 255 后保持到清零。"
+      },
+      {
+        "source": "S98641126d05029459f21",
+        "quote": "5.1.4 维护模式下，若同拍发生事件和计数器清零，先清零再计入本拍事件；屏蔽中断不阻止计数。"
+      }
+    ],
+    "type": "multi",
+    "difficulty": "hard"
+  },
+  {
+    "id": "K31",
+    "name": "TRACE 深度",
+    "category": "参数",
+    "priority": "P2",
+    "reason": "容量值冲突",
+    "pitfall": "擅自选择补充条款",
+    "description": "同批量产设备的两处规定互斥。",
+    "related": [],
+    "conflict": "主文 64 字与附条 128 字冲突，须发布勘误。",
+    "evidence": [
+      {
+        "source": "S7172830e974fcb2920db",
+        "quote": "5.2.1 对所有量产设备，TRACE 深度固定为 64 个字。"
+      },
+      {
+        "source": "S06c4e1246866bb1a715c",
+        "quote": "附条 A：对所有量产设备，TRACE 深度固定为 128 个字。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  },
+  {
+    "id": "K32",
+    "name": "故障上报时限",
+    "category": "边界",
+    "priority": "P3",
+    "reason": "没有量化时间",
+    "pitfall": "臆测截止拍数",
+    "description": "尽快无法确定具体拍数。",
+    "related": [],
+    "conflict": "时限未定义，待确认。",
+    "evidence": [
+      {
+        "source": "Se0614e0a6599a46398a6",
+        "quote": "5.2.2 故障恢复后，应尽快上报。"
+      }
+    ],
+    "type": "single",
+    "difficulty": "medium"
+  }
+]

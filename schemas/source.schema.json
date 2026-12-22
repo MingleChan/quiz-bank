@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "file",
+    "version",
+    "chapter",
+    "location",
+    "text",
+    "page",
+    "issue",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "file": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "version": {
+      "type": "string"
+    },
+    "chapter": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "location": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "text": {
+      "type": "string"
+    },
+    "page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "issue": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
