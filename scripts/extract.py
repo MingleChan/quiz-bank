@@ -5,6 +5,7 @@ import io
 import re
 import shutil
 import subprocess
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 from common import check, digest, read, save
 
@@ -41,6 +42,37 @@ def ocr(image):
     ).stdout.decode()
 
 
+def spreadsheet_text(cell):
+    """Return a reproducible display value, or quarantine unknown formats."""
+    value, fmt = cell.value, cell.number_format
+    if cell.data_type in ("f", "e"):
+        return str(value), "公式或错误值待核"
+    if isinstance(value, bool):
+        return str(value).upper(), ""
+    if isinstance(value, str):
+        return value, ""
+    if isinstance(value, (int, float)):
+        if fmt == "General":
+            return str(value), ""
+        pattern = re.fullmatch(r"(0+|#,##0)(?:\.(0+))?(%?)", fmt)
+        if pattern:
+            integer, fraction, percent = pattern.groups()
+            digits = len(fraction or "")
+            with localcontext() as ctx:
+                ctx.prec = 340 + digits
+                number = Decimal(str(value)) * (100 if percent else 1)
+                number = number.quantize(
+                    Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP
+                )
+            text = f"{abs(number):.{digits}f}"
+            if integer == "#,##0":
+                text = f"{abs(number):,.{digits}f}"
+            else:
+                text = text.zfill(len(integer) + (digits + 1 if digits else 0))
+            return ("-" if number < 0 else "") + text + percent, ""
+    return str(value), "无法可靠还原 Excel 显示格式，待核"
+
+
 def parse(path):
     ext = path.suffix.lower()
     blocks = []
@@ -53,7 +85,7 @@ def parse(path):
                 del headings[i]
         headings[level] = title.strip()
 
-    def add(loc, text="", page=None, issue="", kind="paragraph"):
+    def add(loc, text="", page=None, issue="", kind="paragraph", **metadata):
         if not text.strip() and not issue:
             return
         if "\ufffd" in text:
@@ -70,6 +102,7 @@ def parse(path):
                     "page": page,
                     "issue": issue,
                     "kind": kind,
+                    **metadata,
                 }
             )
 
@@ -91,8 +124,27 @@ def parse(path):
         picture("原图", path.read_bytes())
     elif ext in (".md", ".markdown", ".txt"):
         code = False
+        math_end = None
         for n, t in enumerate(path.read_text("utf-8-sig").splitlines(), 1):
             loc = f"L{n}"
+            if not code:
+                # Quarantine every line, including the contents between delimiters.
+                formula = bool(math_end)
+                for mark in re.finditer(
+                    r"(?<!\\)(\$\$|\\\[|\\\]|\\(?:begin|end)\{[^{}]+\})", t
+                ):
+                    delimiter = mark[0]
+                    if math_end:
+                        if delimiter == math_end:
+                            math_end = None
+                    elif delimiter in ("$$", r"\["):
+                        math_end = "$$" if delimiter == "$$" else r"\]"
+                    elif delimiter.startswith(r"\begin"):
+                        math_end = delimiter.replace("begin", "end", 1)
+                    formula = True
+                if formula or re.search(r"(?<!\\)\$[^$\n]+\$|\\\(.*?\\\)", t):
+                    add(loc, t, issue="公式待核", kind="formula")
+                    continue
             if t.startswith(("~~~", "```")):
                 code = not code
             if not code and (m := re.match(r"^(#{1,6})\s+(.+)", t)):
@@ -101,9 +153,7 @@ def parse(path):
             else:
                 if not code and "![" in t:
                     add(loc + " 插图", issue="外部图像未加载")
-                if not code and (t.startswith("$$") or "\\begin{" in t):
-                    add(loc, t, issue="公式待核", kind="formula")
-                elif (
+                if (
                     not code
                     and t.count("|") >= 2
                     and (t.strip().startswith("|") or " | " in t)
@@ -118,6 +168,25 @@ def parse(path):
         doc = html.document_fromstring(path.read_text("utf-8-sig"))
         for e in doc.xpath("//script|//style|//noscript|//iframe|//head"):
             e.drop_tree()
+        # Never let text_content() turn a MathML fraction into joined digits.
+        unsafe = set()
+        for formula in doc.xpath("//math|//svg|//canvas"):
+            for parent in formula.iterancestors():
+                unsafe.add(parent)
+                if parent.tag in (
+                    "div",
+                    "section",
+                    "article",
+                    "body",
+                    "li",
+                    "td",
+                    "th",
+                ):
+                    break
+            tail = formula.tail
+            formula.clear()
+            formula.text = "〔图形或公式待核〕"
+            formula.tail = tail
         for i, e in enumerate(doc.iter(), 1):
             loc = f"块{i}"
             if not isinstance(e.tag, str):
@@ -149,8 +218,17 @@ def parse(path):
             )
             if not any(parent.tag in grouped for parent in e.iterancestors()):
                 if e.tag not in ("math", "svg"):
-                    add(loc, e.text_content() if e.tag in grouped else e.text or "")
-                add(loc + " 后文", e.tail or "")
+                    text = e.text_content() if e.tag in grouped else e.text or ""
+                    if text.strip():
+                        add(
+                            loc, text, issue="含未解析图形或公式" if e in unsafe else ""
+                        )
+                if e.tail and e.tail.strip():
+                    add(
+                        loc + " 后文",
+                        e.tail,
+                        issue="图形或公式上下文待核" if e.getparent() in unsafe else "",
+                    )
     elif ext == ".docx":
         from docx import Document
         from docx.text.paragraph import Paragraph
@@ -162,9 +240,8 @@ def parse(path):
                 pn += 1
                 if m := re.match(r"(Heading|标题)\s*(\d+)", obj.style.name or ""):
                     head(int(m[2]), obj.text)
-                add(f"段{pn}", obj.text)
-                if obj._p.xpath('.//*[local-name()="oMath"]'):
-                    add(f"段{pn} 公式", issue="公式待核")
+                has_formula = obj._p.xpath('.//*[local-name()="oMath"]')
+                add(f"段{pn}", obj.text, issue="公式待核" if has_formula else "")
                 for j, b in enumerate(obj._p.xpath(".//a:blip"), 1):
                     from docx.oxml.ns import qn
 
@@ -177,7 +254,13 @@ def parse(path):
                 tn += 1
                 for r, row in enumerate(obj.rows, 1):
                     for c, cell in enumerate(row.cells, 1):
-                        add(f"表{tn} 行{r}列{c}", cell.text, kind="cell")
+                        has_formula = cell._tc.xpath('.//*[local-name()="oMath"]')
+                        add(
+                            f"表{tn} 行{r}列{c}",
+                            cell.text,
+                            kind="cell",
+                            issue="公式待核" if has_formula else "",
+                        )
     elif ext == ".pptx":
         from pptx import Presentation
         from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -206,7 +289,13 @@ def parse(path):
                 1,
                 slide.shapes.title.text if slide.shapes.title is not None else "无标题",
             )
+            before = len(blocks)
             shapes(slide.shapes, f"幻灯片{n}")
+            if len(blocks) == before:
+                if all(s.is_placeholder for s in slide.shapes):
+                    add(f"幻灯片{n}", page=n, issue="空白页", kind="blank")
+                else:
+                    add(f"幻灯片{n}", page=n, issue="无可识别文字，需核对图形")
     elif ext == ".xlsx":
         import openpyxl
 
@@ -216,10 +305,14 @@ def parse(path):
             for row in sheet.rows:
                 for cell in row:
                     if cell.value is not None:
+                        text, issue = spreadsheet_text(cell)
                         add(
                             f"{sheet.title}!{cell.coordinate}",
-                            str(cell.value),
+                            text,
+                            issue=issue,
                             kind="cell",
+                            raw_value=str(cell.value),
+                            number_format=cell.number_format,
                         )
             for j, img in enumerate(sheet._images, 1):
                 picture(f"{sheet.title} 图{j}", img._data())
@@ -301,7 +394,7 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
     for path in sorted(paths):
         with path.open("rb") as f:
             sha = hashlib.file_digest(f, "sha256").hexdigest()
-        cache = work / "cache" / ("v1-" + sha + path.suffix.lower() + ".json")
+        cache = work / "cache" / ("v2-" + sha + path.suffix.lower() + ".json")
         if cache.exists() and not refresh:
             data = read(cache)
         else:

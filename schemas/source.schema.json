@@ -13,6 +13,8 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "raw_value": {"type":"string"},
+    "number_format": {"type":"string"},
     "id": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,64}$"

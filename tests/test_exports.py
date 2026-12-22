@@ -162,6 +162,7 @@ class Exports(unittest.TestCase):
             q["stem"] = '=HYPERLINK("bad")'
             q["options"][0]["text"] = "</script><script>bad()</script>"
             q["explanation"] = "长" * 40000
+            passed[1]["stem"] = "条件。" * 160 + "哪项符合要求？"
             publish(
                 w / "out",
                 c,
@@ -182,6 +183,12 @@ class Exports(unittest.TestCase):
             )
             book = load_workbook(next((w / "out").glob("02*")))
             self.assertEqual(book["完整题库"]["H2"].data_type, "s")
+            template = book["考试系统导入模板"]
+            self.assertEqual(template["C3"].value, passed[1]["stem"])
+            self.assertIn("超出 Excel 限制", template["K2"].value)
+            verdicts = [r for r in book["质量审查报告"].values if r[0] == q["id"]]
+            self.assertEqual([r[7] for r in verdicts], ["历史", "当前"])
+            self.assertEqual(verdicts[-1][1], "PASS")
             self.assertEqual(
                 "".join(
                     r[4]

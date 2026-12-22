@@ -40,6 +40,9 @@ def run(a):
         print(dict(Counter(states.values())), w / "batch.json")
         return
     points, states, facts = inventory(w, sources)
+    excluded = read(w / "excluded_facts.json", {})
+    if excluded:
+        m["excluded_facts"] = excluded
     qs = [] if a.action == "plan" else inspect_bank(w, points, sources, c)
     if a.action == "blind":
         save(w / "blind.json", [blind(q, points, sources) for q in qs])

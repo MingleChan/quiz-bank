@@ -142,13 +142,27 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
         if o["id"] in q["answer"]
     )
     failed = Counter(states.values())["FAILED"]
+    blank = Counter(states.values())["BLANK"]
+    parsed = len(states) - failed - blank
+    page_states = defaultdict(set)
+    for sid, block in sources.items():
+        if block["page"] is not None:
+            page_states[block["file"], block["page"]].add(states[sid])
+    pages = []
+    for (file, page), status in page_states.items():
+        state = "空白" if status == {"BLANK"} else "已解析"
+        if "FAILED" in status:
+            state = "未识别" if len(status) == 1 else "部分待核"
+        pages.append({"file": file, "page": page, "state": state})
     return {
         "documents": len(manifest["documents"]),
         "paragraphs": sum(b["kind"] == "paragraph" for b in sources.values()),
         "blocks": len(states),
-        "parsed": len(states) - failed,
+        "parsed": parsed,
+        "blank": blank,
+        "page_status": pages,
         "failed": failed,
-        "parse_percent": ratio(len(states) - failed, len(states)),
+        "parse_percent": ratio(parsed, len(states) - blank),
         "knowledge": sum(map(len, facts.values())),
         "points": stats(valid),
         "weighted_percent": ratio(

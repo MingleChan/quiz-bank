@@ -35,7 +35,46 @@ def str_values(v):
 
 
 def norm(s):
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s)).casefold()
+    # Case, spacing and superscripts can all be significant in code and units.
+    return unicodedata.normalize("NFC", s).strip()
+
+
+def option_labels(q):
+    labels = {}
+    for index, option in enumerate(q["options"]):
+        oid = option["id"]
+        label = chr(65 + index)
+        if re.fullmatch("[A-Fa-f]", oid):
+            check(
+                oid.upper() == label,
+                f"{q['id']} 选项 ID {oid} 与显示字母 {label} 不一致，请修订 ID 和引用，禁止换序",
+            )
+        labels[oid] = label
+    return labels
+
+
+def check_explanation_labels(q, labels):
+    correct = {labels[oid] for oid in q["answer"]}
+    for text in [q["explanation"], *(o["explanation"] for o in q["options"])]:
+        # Only unambiguous, explicit verdicts. General prose needs semantic review.
+        for match in re.finditer(
+            r"(?:^|[，。；、\n])\s*(?:选项)?([A-F])\s*(?:项)?(?:为|是)?(正确|错误|不正确)(?=$|[，。；、\s！,.])",
+            text,
+        ):
+            letter, verdict = match.groups()
+            check(
+                letter in labels.values()
+                and (letter in correct) == (verdict == "正确"),
+                f"{q['id']} 解析对选项 {letter} 的判断与答案不符",
+            )
+        for match in re.finditer(
+            r"(?:正确答案|答案)\s*[为是:：]\s*([A-F](?:[、,， ]*[A-F])*)(?=$|[。；\n])",
+            text,
+        ):
+            check(
+                set(re.findall("[A-F]", match[1])) == correct,
+                f"{q['id']} 解析答案字母不符",
+            )
 
 
 def unique(items):
@@ -101,7 +140,31 @@ def record(work, sources, path):
             sid not in old or old[sid] == entries,
             "不能覆盖不同的已处理结果，请显式修订 facts.json",
         )
+        check(len(set(entries)) == len(entries), "同块重复事实 " + sid)
     save(work / "facts.json", {**old, **batch})
+
+
+def fact_index(facts):
+    index = {}
+    for sid, entries in facts.items():
+        for entry in entries:
+            fid = "F" + digest([sid, entry])[:20]
+            check(fid not in index, "同块重复事实 " + sid)
+            index[fid] = {"source": sid, "text": entry}
+    return index
+
+
+def point_facts(point, facts):
+    if "fact_ids" in point:
+        return point["fact_ids"]
+    # Compatibility with single-fact blocks in older workspaces.
+    refs = list(dict.fromkeys(e["source"] for e in point["evidence"]))
+    for sid in refs:
+        check(
+            len(facts.get(sid, [])) == 1,
+            f"{point['id']} 的来源 {sid} 缺少事实或含多条事实，请填写 fact_ids",
+        )
+    return list(fact_index({sid: facts[sid] for sid in refs}))
 
 
 def progress(work, sources):
@@ -109,7 +172,9 @@ def progress(work, sources):
     statuses = {}
     for sid, b in sources.items():
         facts_here = facts.get(sid)
-        if b["issue"]:
+        if b["kind"] == "blank":
+            state = "BLANK"
+        elif b["issue"]:
             state = "FAILED"
         elif facts_here is None:
             state = "TODO"
@@ -122,23 +187,43 @@ def progress(work, sources):
             state = "DONE" if facts_here else "NO_POINT"
         statuses[sid] = state
     save(work / "progress.json", statuses)
-    return statuses, {k: facts[k] for k, v in statuses.items() if v == "DONE"}
+    active = {k: facts[k] for k, v in statuses.items() if v == "DONE"}
+    save(work / "fact_index.json", fact_index(active))
+    return statuses, active
 
 
 def inventory(work, sources):
     states, facts = progress(work, sources)
     check("TODO" not in states.values(), "尚有未处理内容块，请运行 next")
     points = unique(read(work / "knowledge.json"))
+    index = fact_index(facts)
+    excluded = read(work / "excluded_facts.json", {})
+    check(
+        isinstance(excluded, dict)
+        and all(
+            fid in index and isinstance(reason, str) and reason.strip()
+            for fid, reason in excluded.items()
+        ),
+        "排除的事实不存在或未说明原因",
+    )
     linked = set()
     names = defaultdict(list)
     for k, p in points.items():
         schema("knowledge", p)
         evidence(p["evidence"], sources)
         check(set(p["related"]) <= points.keys() - {k}, "关联考点不存在或自引用 " + k)
-        linked.update(e["source"] for e in p["evidence"])
+        ids = point_facts(p, facts)
+        check(all(fid in index for fid in ids), "事实 ID 不存在 " + k)
+        check(
+            {index[fid]["source"] for fid in ids}
+            == {e["source"] for e in p["evidence"]},
+            "事实与考点证据来源不一致 " + k,
+        )
+        linked.update(ids)
         names[norm(p["name"])].append(p)
-    check(not facts.keys() - linked, "存在未归并知识块 " + str(facts.keys() - linked))
-    check(linked <= facts.keys(), "引用了未提取知识的块 " + str(linked - facts.keys()))
+    check(not linked & excluded.keys(), "事实不可同时归并和排除")
+    missing = index.keys() - linked - excluded.keys()
+    check(not missing, "存在未归并事实 " + str(sorted(missing)))
     for group in names.values():
         if len(group) > 1:
             check(
@@ -155,6 +240,7 @@ def validate(q, points, sources, c):
     ids = unique(opts)
     check(g["min_options"] <= len(opts) <= g["max_options"], "选项数量不符")
     check(set(q["answer"]) <= ids.keys(), "答案越界")
+    check_explanation_labels(q, option_labels(q))
     n = len(q["answer"])
     check(n == 1 if q["type"] == "single" else 2 <= n < len(opts), "正确选项数量错误")
     check(len({norm(o["text"]) for o in opts}) == len(opts), "重复选项")
@@ -206,13 +292,17 @@ def token(q, points):
 
 
 def blind(q, points, sources):
+    labels = option_labels(q)
     ids = dict.fromkeys(e["source"] for o in q["options"] for e in o["evidence"])
     return {
         "id": q["id"],
         "token": token(q, points),
         "type": q["type"],
         "stem": q["stem"],
-        "options": [{"id": o["id"], "text": o["text"]} for o in q["options"]],
+        "options": [
+            {"id": o["id"], "label": labels[o["id"]], "text": o["text"]}
+            for o in q["options"]
+        ],
         "context": [sources[k] for k in sorted(ids)],
     }
 
@@ -239,6 +329,7 @@ def global_checks(qs):
 def audit(work, qs, points, c):
     reviews = unique(read(work / "reviews.json", []))
     history = read(work / "history.json", [])
+    latest = {row["id"]: row for row in history}
     results = []
     passed = []
     # Never carry a verdict over to changed options, evidence or point definitions.
@@ -269,7 +360,7 @@ def audit(work, qs, points, c):
                 result.update(status="REJECT", reason="已超过重试上限")
         result["expected"] = q["answer"]
         results.append(result)
-        if result not in history:
+        if result != latest.get(key):
             history.append(result)
         if result["status"] == "PASS":
             passed.append(q)

@@ -71,10 +71,13 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
                     value = json.dumps(value, ensure_ascii=False)
                 if isinstance(value, str):
                     value = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "�", value)
-                    if name != "长文本" and (
+                    is_import = name == "考试系统导入模板"
+                    capacity_exceeded = len(value.encode("utf-16-le")) > 2 * 32767
+                    preview = not is_import and (
                         len(value) > min(450, (widths[j - 1] - 3) * 10)
                         or value.count("\n") > 10
-                    ):
+                    )
+                    if name != "长文本" and (capacity_exceeded or preview):
                         start = len(extra) + 2
                         chunks = [value[i : i + 400] for i in range(0, len(value), 400)]
                         extra.extend(
@@ -84,8 +87,12 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
                             ]
                         )
                         value = (
-                            value[:90]
-                            + f"…〔完整内容见长文本第 {start}–{start + len(chunks) - 1} 行〕"
+                            (
+                                "【超出 Excel 限制，请勿直接导入】"
+                                if is_import
+                                else value[:90] + "…"
+                            )
+                            + f"〔完整内容见长文本第 {start}–{start + len(chunks) - 1} 行〕"
                         )
                     lines = sum(
                         max(1, math.ceil(len(x) * 2 / (widths[j - 1] - 3)))
@@ -293,8 +300,13 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
             r.get("expected", []),
             r["reason"],
             r["token"],
+            scope,
         ]
-        for r in reviews["history"]
+        for scope, records in (
+            ("历史", reviews["history"]),
+            ("当前", reviews["current"]),
+        )
+        for r in records
     ]
     audit.extend(
         [
@@ -324,6 +336,7 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
             "标准答案 ID",
             "问题及修改说明",
             "版本指纹",
+            "记录类型",
         ],
         audit,
     )

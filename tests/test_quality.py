@@ -184,3 +184,58 @@ class Quality(unittest.TestCase):
         self.assertEqual(stats["points"]["covered"], 29)
         self.assertEqual(stats["plan"][0]["point"], "K02")
         self.assertEqual(stats["missing"]["K02"], "证据有疑问")
+
+    def test_label_mismatch(self):
+        q = deepcopy(self.q[0])
+        q["options"][:2] = q["options"][1::-1]
+        self.reject(q)
+        for i, o in enumerate(q["options"]):
+            o["id"] = f"choice{i}"
+        q["answer"] = ["choice0"]
+        q["explanation"] = "B 正确。"
+        self.reject(q)
+        q["explanation"] = "A 正确。"
+        validate(q, self.p, self.s, self.c)
+        self.assertEqual(blind(q, self.p, self.s)["options"][0]["label"], "A")
+
+    def test_case_sensitive_units(self):
+        q = deepcopy(self.q[0])
+        for o, t in zip(q["options"], ["1 mW", "1 MW", "a b", "ab"]):
+            o["text"] = t
+        validate(q, self.p, self.s, self.c)
+        q["options"][1]["text"] = " 1 mW "
+        self.reject(q)
+
+    def test_fact_accounting(self):
+        sid = self.p["K04"]["evidence"][0]["source"]
+        facts = read(self.w / "facts.json")
+        facts[sid] = ["数据位宽", "旁带位宽"]
+        save(self.w / "facts.json", facts)
+        self.assertRaisesRegex(ValueError, "fact_ids", inventory, self.w, self.s)
+        fids = [
+            k for k, v in read(self.w / "fact_index.json").items() if v["source"] == sid
+        ]
+        self.assertEqual(len(fids), 2)
+        self.p["K04"]["fact_ids"] = fids[:1]
+        save(self.w / "knowledge.json", list(self.p.values()))
+        self.assertRaisesRegex(ValueError, "未归并事实", inventory, self.w, self.s)
+        save(self.w / "excluded_facts.json", {fids[1]: "非本轮范围"})
+        inventory(self.w, self.s)
+        self.p["K04"]["fact_ids"] = fids
+        save(self.w / "knowledge.json", list(self.p.values()))
+        self.assertRaisesRegex(ValueError, "同时归并", inventory, self.w, self.s)
+        save(self.w / "excluded_facts.json", {})
+        inventory(self.w, self.s)
+
+    def test_repeated_verdict(self):
+        reviews = read(ROOT / "examples/author/reviews.json")
+        for status in ["REVISE", "PASS", "REVISE", "REVISE"]:
+            reviews[0]["status"] = status
+            save(self.w / "reviews.json", reviews)
+            passed, results, history = audit(self.w, self.q[:2], self.p, self.c)
+        self.assertEqual(
+            [r["status"] for r in history if r["id"] == "Q01"],
+            ["REVISE", "PASS", "REVISE"],
+        )
+        self.assertEqual([q["id"] for q in passed], ["Q02"])
+        self.assertEqual(len(history), 4)

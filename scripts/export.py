@@ -9,6 +9,7 @@ import tempfile
 from check_coverage import chapters
 from common import ROOT, check, digest, save
 from export_excel import workbook
+from validate import fact_index, option_labels, point_facts
 
 TYPES = {"single": "单选", "multi": "多选"}
 LEVEL = {"easy": "简单", "medium": "中等", "hard": "困难"}
@@ -51,7 +52,7 @@ def write(folder, name, lines):
 
 def enrich(q, points, sources):
     ps = [points[k] for k in q["points"]]
-    labels = {o["id"]: chr(65 + i) for i, o in enumerate(q["options"])}
+    labels = option_labels(q)
     return dict(
         **q,
         status="PASS",
@@ -170,14 +171,18 @@ def reports(folder, m, sources, stats, reviews, output):
     if output["markdown"]:
         lines = [
             "# 文档解析完整性报告",
-            "统计单位为本次范围内的内容块，非物理页覆盖率。异常块不用于出题。",
+            f"统计单位为本次范围内的非空内容块，非物理页覆盖率。空白页 {stats['blank']}，异常块不用于出题。",
             md(
-                f"文件 {stats['documents']}，段落 {stats['paragraphs']}，块 {stats['blocks']}，成功 {stats['parsed']}，异常 {stats['failed']}，解析率 {stats['parse_percent']}%，提取条目 {stats['knowledge']}。"
+                f"文件 {stats['documents']}，段落 {stats['paragraphs']}，块 {stats['blocks']}，成功 {stats['parsed']}，异常 {stats['failed']}，解析率 {stats['parse_percent']}%，提取条目 {stats['knowledge']}。".replace("None%", "不适用")
             ),
             md(pretty(m["documents"])),
             md(pretty({k: m[k] for k in ["pages", "include", "exclude"]})),
             "## 范围与状态",
         ]
+        for page in stats["page_status"]:
+            lines.append(md(f"{page['file']} · 第 {page['page']} 页 · {page['state']}"))
+        for fid, reason in m.get("excluded_facts", {}).items():
+            lines.append(md(f"排除事实 {fid} · {reason}"))
         for b in sources.values():
             lines.append("- " + md(locate(b) + " · " + b["state"] + " " + b["issue"]))
         write(folder, "08_文档解析完整性报告.md", lines)
@@ -185,8 +190,14 @@ def reports(folder, m, sources, stats, reviews, output):
 
 def publish(out, c, m, sources, states, facts, points, passed, stats, reviews):
     flags = c["output"]
+    index = fact_index(facts)
+    by_source = {}
+    for fid, item in index.items():
+        by_source.setdefault(item["source"], []).append(fid)
     sources = {
-        k: dict(**s, state=states[k], facts=facts.get(k, []))
+        k: dict(
+            **s, state=states[k], facts=facts.get(k, []), fact_ids=by_source.get(k, [])
+        )
         for k, s in sources.items()
     }
     qs = [enrich(q, points, sources) for q in passed]
@@ -195,7 +206,7 @@ def publish(out, c, m, sources, states, facts, points, passed, stats, reviews):
         ids = [q["id"] for q in qs if k in q["points"]]
         ks.append(
             dict(
-                **p,
+                **{**p, "fact_ids": point_facts(p, facts)},
                 chapters=chapters(p, sources),
                 questions=ids,
                 covered=bool(ids),

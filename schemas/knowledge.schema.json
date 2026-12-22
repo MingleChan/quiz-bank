@@ -16,6 +16,12 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "fact_ids": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^F[0-9a-f]{20}$"},
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,64}$"

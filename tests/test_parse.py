@@ -88,3 +88,83 @@ class Formats(unittest.TestCase):
             p = self.d / "c.yaml"
             p.write_text(bad, encoding="utf8")
             self.assertRaises(ValueError, config, p)
+
+    def test_math_is_not_evidence(self):
+        from validate import evidence
+
+        html = self.d / "doc.html"
+        html.write_text(
+            "<h1>电气条件</h1><p>周期为 <span><math><mfrac><mn>1</mn><mn>2</mn></mfrac></math></span> 秒</p><p>独立条款</p>",
+            encoding="utf8",
+        )
+        md = self.d / "formula.md"
+        md.write_text(
+            "# 参数\n$$\nA = 1/2\n$$\n普通内容\n\\begin{align}\nB = 1/3\n\\end{align}\n",
+            encoding="utf8",
+        )
+        s = scan(self.w, [html, md])
+        ok = {b["text"] for b in s.values() if not b["issue"]}
+        self.assertEqual(ok, {"电气条件", "独立条款", "# 参数", "普通内容"})
+        for sid, b in s.items():
+            if b["issue"]:
+                self.assertRaises(
+                    ValueError, evidence, [dict(source=sid, quote=b["text"])], s
+                )
+        self.assertNotIn("周期为 12 秒", str(s))
+
+    def test_spreadsheet_display(self):
+        from validate import verify_sources, evidence
+
+        book = Workbook()
+        for i, (val, fmt) in enumerate(
+            [
+                (0.1, "0%"),
+                (12, "0000"),
+                (0.01235, "0.00%"),
+                (12, '0 "mA"'),
+                ("=SUM(1,2)", "General"),
+                (12.345, "0.00"),
+            ],
+            1,
+        ):
+            book.active.cell(i, 1, val).number_format = fmt
+        file = self.d / "format.xlsx"
+        book.save(file)
+        s = scan(self.w, [file])
+        verify_sources(self.w)
+        blocks = list(s.values())
+        self.assertEqual(
+            [b["text"] for b in blocks if not b["issue"]],
+            ["10%", "0012", "1.24%", "12.35"],
+        )
+        self.assertEqual(blocks[0]["raw_value"], "0.1")
+        self.assertRaises(
+            ValueError, evidence, [dict(source=blocks[0]["id"], quote="0.1")], s
+        )
+        self.assertEqual(blocks[1]["number_format"], "0000")
+        self.assertEqual(blocks[1]["raw_value"], "12")
+        self.assertTrue(blocks[3]["issue"] and blocks[4]["issue"])
+
+    def test_slide_states(self):
+        from check_coverage import report
+        from validate import progress
+        from pptx.enum.shapes import MSO_SHAPE
+
+        pres = Presentation()
+        pres.slides.add_slide(pres.slide_layouts[0]).shapes.title.text = "说明"
+        pres.slides.add_slide(pres.slide_layouts[6])
+        pres.slides.add_slide(pres.slide_layouts[6]).shapes.add_shape(
+            MSO_SHAPE.RECTANGLE, 0, 0, 100, 100
+        )
+        path = self.d / "slides.pptx"
+        pres.save(path)
+        s = scan(self.w, [path])
+        states, facts = progress(self.w, s)
+        stats = report({}, s, {"documents": []}, states, facts, [], [], [], config())
+        self.assertEqual(
+            [p["state"] for p in stats["page_status"]], ["已解析", "空白", "未识别"]
+        )
+        self.assertEqual([stats[k] for k in ("parsed", "blank", "failed")], [1, 1, 1])
+        self.assertEqual(
+            next(iter(scan(self.w, [path], pages="2").values()))["kind"], "blank"
+        )
