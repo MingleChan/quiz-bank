@@ -2,9 +2,9 @@
 
 import csv
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 
 def check_study(p, folder, origin, qs, check_options, errors):

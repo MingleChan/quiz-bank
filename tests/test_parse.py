@@ -94,7 +94,9 @@ class Formats(unittest.TestCase):
 
         html = self.d / "doc.html"
         html.write_text(
-            "<h1>电气条件</h1><p>周期为 <span><math><mfrac><mn>1</mn><mn>2</mn></mfrac></math></span> 秒</p><p>独立条款</p>",
+            "<h1>电气条件</h1><p>周期为 <span><math><mfrac><mn>1</mn><mn>2</mn></mfrac></math></span> 秒</p>"
+            "<table><tr><td>周期为 <div><m:math>1/2</m:math></div> 秒</td></tr></table>"
+            "<p>温度为 1<img src='digit.png'>2 度</p><p>独立条款</p>",
             encoding="utf8",
         )
         md = self.d / "formula.md"
@@ -108,12 +110,27 @@ class Formats(unittest.TestCase):
         for sid, b in s.items():
             if b["issue"]:
                 self.assertRaises(
-                    ValueError, evidence, [dict(source=sid, quote=b["text"])], s
+                    ValueError, evidence, [{"source": sid, "quote": b["text"]}], s
                 )
         self.assertNotIn("周期为 12 秒", str(s))
 
+    def test_pre_upgrade_sources_require_rescan(self):
+        from common import read, save
+        from validate import verify_sources
+
+        doc = self.d / "a.md"
+        doc.write_text("原文", encoding="utf8")
+        scan(self.w, [doc])
+        path = self.w / "manifest.json"
+        old = read(path)
+        del old["parser_version"]
+        save(path, old)
+        self.assertRaisesRegex(ValueError, "重新 scan", verify_sources, self.w)
+        scan(self.w, [doc])
+        verify_sources(self.w)
+
     def test_spreadsheet_display(self):
-        from validate import verify_sources, evidence
+        from validate import evidence, verify_sources
 
         book = Workbook()
         for i, (val, fmt) in enumerate(
@@ -139,16 +156,20 @@ class Formats(unittest.TestCase):
         )
         self.assertEqual(blocks[0]["raw_value"], "0.1")
         self.assertRaises(
-            ValueError, evidence, [dict(source=blocks[0]["id"], quote="0.1")], s
+            ValueError, evidence, [{"source": blocks[0]["id"], "quote": "0.1"}], s
         )
         self.assertEqual(blocks[1]["number_format"], "0000")
         self.assertEqual(blocks[1]["raw_value"], "12")
+        self.assertRaises(
+            ValueError, evidence, [{"source": blocks[1]["id"], "quote": "12"}], s
+        )
+        evidence([{"source": blocks[1]["id"], "quote": "0012"}], s)
         self.assertTrue(blocks[3]["issue"] and blocks[4]["issue"])
 
     def test_slide_states(self):
         from check_coverage import report
-        from validate import progress
         from pptx.enum.shapes import MSO_SHAPE
+        from validate import progress
 
         pres = Presentation()
         pres.slides.add_slide(pres.slide_layouts[0]).shapes.title.text = "说明"

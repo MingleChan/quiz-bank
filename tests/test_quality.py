@@ -233,6 +233,7 @@ class Quality(unittest.TestCase):
             reviews[0]["status"] = status
             save(self.w / "reviews.json", reviews)
             passed, results, history = audit(self.w, self.q[:2], self.p, self.c)
+            self.assertEqual(results[0]["status"], status)
         self.assertEqual(
             [r["status"] for r in history if r["id"] == "Q01"],
             ["REVISE", "PASS", "REVISE"],

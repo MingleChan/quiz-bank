@@ -5,10 +5,11 @@ import io
 import re
 import shutil
 import subprocess
-from decimal import Decimal, ROUND_HALF_UP, localcontext
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from common import check, digest, read, save
 
+PARSER_VERSION = 2
 FORMATS = {
     ".txt",
     ".md",
@@ -170,19 +171,16 @@ def parse(path):
             e.drop_tree()
         # Never let text_content() turn a MathML fraction into joined digits.
         unsafe = set()
-        for formula in doc.xpath("//math|//svg|//canvas"):
-            for parent in formula.iterancestors():
-                unsafe.add(parent)
-                if parent.tag in (
-                    "div",
-                    "section",
-                    "article",
-                    "body",
-                    "li",
-                    "td",
-                    "th",
-                ):
-                    break
+        for formula in list(doc.iter()):
+            if not isinstance(formula.tag, str) or formula.tag.split(":")[-1] not in (
+                "math",
+                "svg",
+                "canvas",
+                "img",
+            ):
+                continue
+            unsafe.update(formula.iterancestors())
+            formula.tag = "math"
             tail = formula.tail
             formula.clear()
             formula.text = "〔图形或公式待核〕"
@@ -312,6 +310,7 @@ def parse(path):
                             issue=issue,
                             kind="cell",
                             raw_value=str(cell.value),
+                            value_type=cell.data_type,
                             number_format=cell.number_format,
                         )
             for j, img in enumerate(sheet._images, 1):
@@ -394,7 +393,7 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
     for path in sorted(paths):
         with path.open("rb") as f:
             sha = hashlib.file_digest(f, "sha256").hexdigest()
-        cache = work / "cache" / ("v2-" + sha + path.suffix.lower() + ".json")
+        cache = work / "cache" / f"v{PARSER_VERSION}-{sha}{path.suffix.lower()}.json"
         if cache.exists() and not refresh:
             data = read(cache)
         else:
@@ -453,6 +452,7 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
         work / "manifest.json",
         {
             "documents": docs,
+            "parser_version": PARSER_VERSION,
             "include": include,
             "exclude": exclude,
             "pages": pages,

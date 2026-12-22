@@ -70,7 +70,10 @@ def run(a):
         and max(stats["positions"].values()) / sum(stats["positions"].values()) > 0.5
     ):
         flags.append("答案位置集中")
-    batch = digest([qs, results, points, m, c, facts])
+    # Parser upgrades require a rescan. The source hash already binds the
+    # resulting content, so unchanged materials keep their approved batch.
+    reviewed_manifest = {k: v for k, v in m.items() if k != "parser_version"}
+    batch = digest([qs, results, points, reviewed_manifest, c, facts])
     save(w / "checks.json", {"batch": batch, "flags": flags, "results": results})
     if a.action == "audit":
         print("全局复核", w / "checks.json", flags)

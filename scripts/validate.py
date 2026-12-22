@@ -9,6 +9,7 @@ from pathlib import Path
 
 import jsonschema
 from common import ROOT, check, digest, read, save
+from extract import PARSER_VERSION
 
 
 @lru_cache
@@ -90,6 +91,9 @@ def unique(items):
 def verify_sources(work, recheck=True):
     sources = read(work / "sources.json")
     manifest = read(work / "manifest.json")
+    check(
+        manifest.get("parser_version") == PARSER_VERSION, "解析规则已更新，请重新 scan"
+    )
     files = {d["file"]: d for d in manifest["documents"]}
     if recheck:
         paths = read(work / "paths.json")
@@ -121,6 +125,8 @@ def evidence(items, sources):
             not b["issue"] and e["quote"] in b["text"],
             "无法核实引用 " + sid + " " + b["location"],
         )
+        if b.get("value_type") == "n":
+            check(e["quote"] == b["text"], "格式化数值须引用整个显示值 " + sid)
 
 
 def record(work, sources, path):

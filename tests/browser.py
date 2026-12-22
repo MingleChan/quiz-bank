@@ -8,8 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from browser_regression import check_legacy, check_study
 from playwright.sync_api import sync_playwright
-from browser_regression import check_study, check_legacy
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "output").resolve()
 qs = json.loads((folder / "data/questions.json").read_text("utf8"))

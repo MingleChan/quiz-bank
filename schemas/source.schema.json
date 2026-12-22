@@ -14,6 +14,7 @@
   "additionalProperties": false,
   "properties": {
     "raw_value": {"type":"string"},
+    "value_type": {"type":"string"},
     "number_format": {"type":"string"},
     "id": {
       "type": "string",
