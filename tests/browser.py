@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from browser_regression import check_study
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "output").resolve()
 qs = json.loads((folder / "data/questions.json").read_text("utf8"))
@@ -17,7 +18,8 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     browser = api.chromium.launch(
         executable_path=shutil.which("chromium") or shutil.which("google-chrome")
     )
-    p = browser.new_page(offline=True, viewport={"width": 1320, "height": 920})
+    context = browser.new_context(offline=True, viewport={"width": 1320, "height": 920})
+    p = context.new_page()
     p.set_default_timeout(4000)
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on(
@@ -81,7 +83,7 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
         stems.append(stem)
         check_options(next(q for q in qs if q["stem"] == stem))
     assert sorted(stems) == sorted(q["stem"] for q in qs)
-    assert stems != [q["stem"] for q in qs]
+    check_study(p, folder, origin, qs, check_options, errors)
     print("30 道题固定原序，随机组卷、120 项解析与证据一致")
     for q in [qs[2], qs[4]]:
         for n in range(5):
@@ -134,6 +136,7 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     p.click("#start")
     assert "Q03" in p.inner_text("#question")
     p.set_viewport_size({"width": 375, "height": 812})
+    p.evaluate("sessionStorage.clear()")
     p.reload()
     assert not p.evaluate("document.documentElement.scrollWidth>innerWidth")
     p.click("#settings summary")
