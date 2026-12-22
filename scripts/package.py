@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from common import ROOT, check, read
+from extract import PARSER_VERSION
 
 
 def main():
@@ -16,6 +17,10 @@ def main():
     author = ROOT / "examples/author"
     sample = read(a.output / "data/reviews.json")
     check(sample["final"] == read(author / "global.json"), "仅打包随附示例")
+    check(
+        read(a.output / "data/manifest.json").get("parser_version") == PARSER_VERSION,
+        "示例来自旧解析器，请重新运行 examples/replay.py",
+    )
     docs = [
         "README.md",
         "LICENSE",
@@ -40,7 +45,7 @@ def main():
     sums = []
 
     def pack(name, items):
-        target = a.dest / (name + "-v1.0.1.zip")
+        target = a.dest / (name + "-v1.0.2.zip")
         with ZipFile(target, "w", compression=ZIP_DEFLATED) as z:
             for path, rel in items:
                 check(not path.is_symlink(), str(path))

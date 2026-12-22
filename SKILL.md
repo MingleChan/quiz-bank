@@ -10,7 +10,7 @@ description: 智能考点提取与考试题库生成器。从本地 PDF、DOCX�
 以本文件所在目录为 S，在用户可写项目目录运行 S 下虚拟环境的 Python 和 S/scripts/cli.py，以下以 CLI 代称。按 README 安装依赖。各阶段沿用同一个独立 --work 目录（默认 .work）及 --config 文件。自然语言要求转成本次局部 YAML，未指定用默认值。按 language 写题干和解析，原文不翻译。使用空的输出目录。材料齐备就连续执行以下流程。
 
 1. 读 [解析](references/document-parsing.md)。CLI scan 路径…，检查目录、范围、异常。按 [提取](references/knowledge-extraction.md) 读取 batch.json，制作批次 JSON 并 CLI record 批次文件，重复至无 TODO。中断后 CLI next。不得因题量够了提前退出。
-2. 完成跨块归并、关联、冲突隔离，写工作目录 knowledge.json。CLI plan，读 plan.json。按 [生成](references/question-generation.md)、[干扰项](references/distractor-design.md)、[溯源](references/source-tracing.md) 分批写 questions.json，逐项回查。文件名均相对工作目录，结构见 schemas。
+2. 对照 fact_index.json 逐条归并，写工作目录 knowledge.json，未归并的事实在 excluded_facts.json 中写明原因。完成关联与冲突隔离。CLI plan，读 plan.json。按 [生成](references/question-generation.md)、[干扰项](references/distractor-design.md)、[溯源](references/source-tracing.md) 分批写 questions.json，逐项回查。保持题库选项原序，逐字母核对答案、简析和逐项解析。文件名均相对工作目录，结构见 schemas。
 3. CLI blind。按 [复核](references/answer-review.md) 优先在获准的独立上下文中只给 blind.json 重新作答，写 reviews.json。不能隔离时明确记 self，不得声称盲审。CLI audit。
 4. 按 [质检](references/quality-control.md) 执行全局语义检查。主动处理 checks.json、plan.json 中的修改和补题任务，重走第 3 步，直到覆盖达标或无法安全继续。写 global.json。不得改写历史、以补题绕过重试上限或放行存疑题。
 5. CLI export --out output，按 [交付](references/output-specification.md) 重新打开产物并报告题数、复核方式、失败范围、未覆盖与冲突。用户只要求旧题库转网页时可用 scripts/legacy.py，明确没有正式复核。
