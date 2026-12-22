@@ -1,7 +1,11 @@
 """Local extraction. A failed fragment never becomes admissible evidence."""
 
-import hashlib, re, shutil, subprocess, io
-from pathlib import Path
+import hashlib
+import re
+import shutil
+import subprocess
+import io
+
 from common import check, digest, read, save
 
 FORMATS = {
@@ -14,6 +18,10 @@ FORMATS = {
     ".pptx",
     ".xlsx",
     ".pdf",
+    ".png",
+    ".jpeg",
+    ".jpg",
+    ".tiff",
 }
 
 
@@ -73,7 +81,9 @@ def parse(path):
             text = ""
         add(loc, text, page, "图片/OCR 待核对", "image")
 
-    if ext in (".md", ".markdown", ".txt"):
+    if ext in (".png", ".jpg", ".jpeg", ".tiff"):
+        picture("原图", path.read_bytes())
+    elif ext in (".md", ".markdown", ".txt"):
         code = False
         for n, t in enumerate(path.read_text("utf-8-sig").splitlines(), 1):
             loc = f"L{n}"
@@ -85,7 +95,13 @@ def parse(path):
             else:
                 if not code and "![" in t:
                     add(loc + " 插图", issue="外部图像未加载")
-                if not code and t.count("|") >= 2:
+                if not code and (t.startswith("$$") or "\\begin{" in t):
+                    add(loc, t, issue="公式待核", kind="formula")
+                elif (
+                    not code
+                    and t.count("|") >= 2
+                    and (t.strip().startswith("|") or " | " in t)
+                ):
                     for col, val in enumerate(t.strip().strip("|").split("|"), 1):
                         add(f"{loc} 表列{col}", val, kind="cell")
                 else:
@@ -102,46 +118,32 @@ def parse(path):
                 continue
             if re.fullmatch("h[1-6]", e.tag):
                 head(int(e.tag[1]), e.text_content())
-            if e.tag in ("img", "svg", "canvas"):
-                add(loc, issue="图像未解析")
+            if e.tag in ("img", "svg", "canvas", "math"):
+                add(loc, issue="图像或公式未解析")
             if e.tag in ("td", "th"):
                 loc += f" 表行{len(e.getparent().xpath('preceding-sibling::tr')) + 1}列{e.getparent().index(e) + 1}"
-            if e.tag in (
-                "p",
-                "pre",
+                if e.get("rowspan", "1") != "1" or e.get("colspan", "1") != "1":
+                    add(loc, e.text_content(), issue="合并单元格待核")
+                    continue
+            grouped = (
                 "td",
                 "th",
-                "li",
-                "figcaption",
+                "p",
+                "pre",
                 "h1",
                 "h2",
                 "h3",
                 "h4",
                 "h5",
                 "h6",
-            ):
-                if not e.xpath(
-                    "ancestor::p|ancestor::li|ancestor::td|ancestor::th|ancestor::pre"
-                ):
-                    add(loc, e.text_content())
-            elif e.tag in (
-                "body",
-                "div",
-                "section",
-                "article",
-                "main",
-                "span",
-            ) and not e.xpath(
-                "ancestor::p|ancestor::li|ancestor::td|ancestor::th|ancestor::pre"
-            ):
-                add(loc, e.text or "")
-            if e.getparent() is not None and e.getparent().tag in (
-                "body",
-                "div",
-                "section",
-                "article",
-                "main",
-            ):
+                "figcaption",
+                "code",
+                "math",
+                "svg",
+            )
+            if not any(parent.tag in grouped for parent in e.iterancestors()):
+                if e.tag not in ("math", "svg"):
+                    add(loc, e.text_content() if e.tag in grouped else e.text or "")
                 add(loc + " 后文", e.tail or "")
     elif ext == ".docx":
         from docx import Document
@@ -293,7 +295,7 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
     for path in sorted(paths):
         with path.open("rb") as f:
             sha = hashlib.file_digest(f, "sha256").hexdigest()
-        cache = work / "cache" / (sha + path.suffix.lower() + ".json")
+        cache = work / "cache" / ("v1-" + sha + path.suffix.lower() + ".json")
         if cache.exists() and not refresh:
             data = read(cache)
         else:
@@ -346,6 +348,7 @@ def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
         and all(any(x in b["chapter"] for b in sources.values()) for x in include),
         "未找到指定章节或范围为空",
     )
+    save(work / "paths.json", {x.name: str(x) for x in paths})
     save(work / "sources.json", sources)
     save(
         work / "manifest.json",

@@ -1,4 +1,6 @@
-import json, math, re
+import json
+import math
+import re
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -69,7 +71,8 @@ def workbook(path, points, qs, sources, stats, reviews, manifest):
                 if isinstance(value, str):
                     value = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "�", value)
                     if name != "长文本" and (
-                        len(value) > 450 or value.count("\n") > 10
+                        len(value) > min(450, (widths[j - 1] - 3) * 10)
+                        or value.count("\n") > 10
                     ):
                         start = len(extra) + 2
                         chunks = [value[i : i + 400] for i in range(0, len(value), 400)]

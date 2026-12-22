@@ -1,14 +1,17 @@
 """Agent-facing local stages. No model or network calls."""
 
-import argparse, json, sys
+import argparse
+import sys
 from collections import Counter
 from pathlib import Path
-import yaml, jsonschema
+import yaml
+import jsonschema
 from common import check, config, digest, read, save
 from extract import scan
 from validate import (
     verify_sources,
     progress,
+    record,
     inventory,
     inspect_bank,
     blind,
@@ -24,8 +27,11 @@ def run(a):
     if a.action == "scan":
         check(a.inputs, "scan 需要输入路径")
         scan(w, a.inputs, a.include, a.exclude, a.pages, a.refresh)
-    sources, m = verify_sources(w)
-    if a.action in ("scan", "next"):
+    sources, m = verify_sources(w, a.action not in ("next", "record"))
+    if a.action == "record":
+        check(len(a.inputs) == 1, "record 需要一份分批提取 JSON")
+        record(w, sources, a.inputs[0])
+    if a.action in ("scan", "next", "record"):
         states, _ = progress(w, sources)
         check(a.batch > 0, "batch 应为正数")
         todo = [sources[k] for k, v in states.items() if v == "TODO"][: a.batch]
@@ -69,7 +75,8 @@ def run(a):
     check(
         gate.get("batch") == batch
         and gate.get("status") == "PASS"
-        and str(gate.get("reason", "")).strip(),
+        and isinstance(gate.get("reason"), str)
+        and gate["reason"].strip(),
         "缺少匹配的全局 PASS 复核。先 audit 并完成全局检查",
     )
     for k, reason in gate.get("missing", {}).items():
@@ -79,7 +86,9 @@ def run(a):
         )
         if not points[k]["conflict"]:
             stats["missing"][k] = reason
-    if stats["plan"]:
+    if stats["plan"] or (
+        c["generation"]["mode"] == "fixed" and len(passed) < stats["target"]
+    ):
         check(
             gate.get("shortfall_reason", "").strip(),
             "仍有缺口，请先补题或说明不能补题的原因",
@@ -109,7 +118,9 @@ def run(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices="scan next plan blind audit export".split())
+    ap.add_argument(
+        "action", choices="scan next record plan blind audit export".split()
+    )
     ap.add_argument("inputs", nargs="*", type=Path)
     ap.add_argument("--work", type=Path, default=Path(".work"))
     ap.add_argument("--config", type=Path)

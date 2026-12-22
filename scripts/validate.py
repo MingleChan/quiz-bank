@@ -1,4 +1,7 @@
-import re, unicodedata
+import re
+import unicodedata
+import hashlib
+from pathlib import Path
 from functools import lru_cache
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
@@ -44,10 +47,18 @@ def unique(items):
     return out
 
 
-def verify_sources(work):
+def verify_sources(work, recheck=True):
     sources = read(work / "sources.json")
     manifest = read(work / "manifest.json")
     files = {d["file"]: d for d in manifest["documents"]}
+    if recheck:
+        paths = read(work / "paths.json")
+        for name, d in files.items():
+            with Path(paths[name]).open("rb") as stream:
+                check(
+                    hashlib.file_digest(stream, "sha256").hexdigest() == d["sha256"],
+                    name + " 已改变，请重新 scan",
+                )
     for sid, b in sources.items():
         validator("source").validate(b)
         check(sid == b["id"] and b["file"] in files, "非法 Source ID")
@@ -70,6 +81,26 @@ def evidence(items, sources):
             not b["issue"] and e["quote"] in b["text"],
             "无法核实引用 " + sid + " " + b["location"],
         )
+
+
+def record(work, sources, path):
+    batch = read(path)
+    check(isinstance(batch, dict) and batch, "须提交非空的 Source ID 映射")
+    old = read(work / "facts.json", {})
+    for sid, entries in batch.items():
+        check(
+            sid in sources and not sources[sid]["issue"], "不能处理缺失或异常块 " + sid
+        )
+        check(
+            isinstance(entries, list)
+            and all(isinstance(x, str) and x.strip() for x in entries),
+            "知识点须为字符串数组",
+        )
+        check(
+            sid not in old or old[sid] == entries,
+            "不能覆盖不同的已处理结果，请显式修订 facts.json",
+        )
+    save(work / "facts.json", {**old, **batch})
 
 
 def progress(work, sources):
@@ -227,7 +258,8 @@ def audit(work, qs, points, c):
             result = r.copy()
             if r["status"] == "PASS" and set(q["answer"]) != set(r["answer"]):
                 result.update(status="REVISE", reason="复核答案不一致。" + r["reason"])
-            if h not in attempts and len(attempts) > c["quality"]["max_retries"]:
+            attempt = attempts.index(h) if h in attempts else len(attempts)
+            if attempt > c["quality"]["max_retries"]:
                 result.update(status="REJECT", reason="已超过重试上限")
         result["expected"] = q["answer"]
         results.append(result)

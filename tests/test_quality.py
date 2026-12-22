@@ -1,4 +1,7 @@
-import unittest, sys, tempfile, shutil
+import unittest
+import sys
+import tempfile
+import shutil
 from pathlib import Path
 from copy import deepcopy
 
@@ -119,3 +122,65 @@ class Quality(unittest.TestCase):
             all(self.p[x["point"]]["priority"] == "P0" for x in plan()["plan"])
         )
         self.assertEqual(len(plan()["plan"]), 3)
+
+    def test_retry_limit_persists(self):
+        self.c["quality"]["max_retries"] = 0
+        q = self.q[0]
+
+        def review(status):
+            save(
+                self.w / "reviews.json",
+                [
+                    dict(
+                        id=q["id"],
+                        token=token(q, self.p),
+                        answer=q["answer"],
+                        method="self",
+                        status=status,
+                        reason="test",
+                    )
+                ],
+            )
+            return audit(self.w, [q], self.p, self.c)[1][0]["status"]
+
+        self.assertEqual(review("REVISE"), "REVISE")
+        q["stem"] += "修改"
+        self.assertEqual(review("PASS"), "REJECT")
+        self.assertEqual(review("PASS"), "REJECT")
+
+    def test_incremental_record(self):
+        from validate import record
+
+        d = self.w / "doc.txt"
+        d.write_text("one\ntwo", encoding="utf8")
+        s = scan(self.w, [d])
+        path = self.w / "submission.json"
+        save(path, {next(iter(s)): ["one"]})
+        record(self.w, s, path)
+        record(self.w, s, path)
+        self.assertRaises(ValueError, inventory, self.w, s)
+        save(path, {next(iter(s)): []})
+        self.assertRaises(ValueError, record, self.w, s, path)
+        d.write_text("changed", encoding="utf8")
+        self.assertRaises(ValueError, verify_sources, self.w)
+
+    def test_followup(self):
+        reviews = read(ROOT / "examples/author/reviews.json")
+        reviews[1]["status"] = "REJECT"
+        reviews[1]["reason"] = "证据有疑问"
+        save(self.w / "reviews.json", reviews)
+        passed, results, _ = audit(self.w, self.q, self.p, self.c)
+        stats = report(
+            self.p,
+            self.s,
+            read(self.w / "manifest.json"),
+            self.states,
+            self.facts,
+            self.q,
+            passed,
+            results,
+            self.c,
+        )
+        self.assertEqual(stats["points"]["covered"], 29)
+        self.assertEqual(stats["plan"][0]["point"], "K02")
+        self.assertEqual(stats["missing"]["K02"], "证据有疑问")

@@ -1,4 +1,10 @@
-import json, sys, tempfile, unittest, re, subprocess, shutil
+import json
+import sys
+import tempfile
+import unittest
+import re
+import subprocess
+import shutil
 from pathlib import Path
 from openpyxl import load_workbook
 
@@ -121,3 +127,61 @@ class Exports(unittest.TestCase):
             )
             self.assertNotEqual(r.returncode, 0)
             self.assertFalse((w / "other").exists())
+
+    def test_long_and_untrusted(self):
+        from export import publish
+        from common import config
+        from extract import scan
+        from validate import inventory, audit
+        from check_coverage import report
+
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            s = scan(
+                w, [ROOT / "examples/星桥接口规范.md", ROOT / "examples/补充条款.txt"]
+            )
+            for file in (ROOT / "examples/author").glob("*.json"):
+                shutil.copy(file, w)
+            points, states, facts = inventory(w, s)
+            c = config()
+            qs = read(w / "questions.json")
+            passed, results, history = audit(w, qs, points, c)
+            m = read(w / "manifest.json")
+            stats = report(points, s, m, states, facts, qs, passed, results, c)
+            # Direct renderer robustness probe, isolated from audited artifacts.
+            q = passed[0]
+            q["stem"] = '=HYPERLINK("bad")'
+            q["options"][0]["text"] = "</script><script>bad()</script>"
+            q["explanation"] = "长" * 40000
+            publish(
+                w / "out",
+                c,
+                m,
+                s,
+                states,
+                facts,
+                points,
+                passed,
+                stats,
+                dict(
+                    current=results,
+                    history=history,
+                    invalid=[],
+                    flags=[],
+                    final=read(w / "global.json"),
+                ),
+            )
+            book = load_workbook(next((w / "out").glob("02*")))
+            self.assertEqual(book["完整题库"]["H2"].data_type, "s")
+            self.assertEqual(
+                "".join(
+                    r[4]
+                    for r in list(book["长文本"].values)[1:]
+                    if r[:3] == ("完整题库", 2, "答案解析")
+                ),
+                q["explanation"],
+            )
+            book.close()
+            self.assertNotIn(
+                q["options"][0]["text"], next((w / "out").glob("05*")).read_text("utf8")
+            )

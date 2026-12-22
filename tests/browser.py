@@ -1,6 +1,10 @@
 """Run on actual generated sample using offline route interception, without network."""
 
-import shutil, sys, tempfile, json, itertools
+import shutil
+import sys
+import tempfile
+import json
+import itertools
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -15,10 +19,20 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     p.set_default_timeout(4000)
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on(
-        "request", lambda r: errors.append(r.url) if r.url.startswith("http") and r.url != origin else None
+        "request",
+        lambda r: (
+            errors.append(r.url)
+            if r.url.startswith("http") and r.url != origin
+            else None
+        ),
     )
-    origin="https://exam.invalid/"
-    p.route(origin,lambda route:route.fulfill(path=next(folder.glob("05*")),content_type="text/html; charset=utf-8"))
+    origin = "https://exam.invalid/"
+    p.route(
+        origin,
+        lambda route: route.fulfill(
+            path=next(folder.glob("05*")), content_type="text/html; charset=utf-8"
+        ),
+    )
     p.goto(origin)
     print("Chromium", browser.version)
     assert p.locator("#nav button").count() == 30

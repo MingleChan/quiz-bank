@@ -1,6 +1,10 @@
 """Publish a single approved bank through all renderers."""
 
-import json, html, re, tempfile, os
+import json
+import html
+import re
+import tempfile
+import os
 from common import ROOT, save, check, digest
 from check_coverage import chapters
 from export_excel import workbook
@@ -126,7 +130,11 @@ def reports(folder, m, sources, stats, reviews, output):
         lines.extend(["", "## 未覆盖与争议项", ""])
         lines.extend("- " + md(k + " · " + r) for k, r in stats["missing"].items())
         lines.append(md(reviews["final"].get("shortfall_reason", "")))
-        write(folder, "06_考点覆盖率报告.md", ["\n".join(lines)])
+        write(
+            folder,
+            "06_考点覆盖率报告.md",
+            ["\n".join(lines).replace("None%", "不适用")],
+        )
     if output["quality_report"]:
         lines = [
             "# 题目质量审查报告",

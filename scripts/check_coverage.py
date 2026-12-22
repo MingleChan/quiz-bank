@@ -68,7 +68,7 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
     )
     left = max(0, target - len(passed))
     if g["mode"] == "auto":
-        left = max(left, len(candidates))
+        left = len(candidates)  # 一题覆盖多个考点时不再机械补足题数
     if g["mode"] == "fixed":
         candidates.extend(
             p
@@ -87,7 +87,7 @@ def report(points, sources, manifest, states, facts, qs, passed, results, c):
         if want[preferred] > actual[preferred]:
             pick = preferred
         else:
-            pick = max(want, key=lambda k: want[k] - actual[k])
+            pick = max((k for k in want if want[k]), key=lambda k: want[k] - actual[k])
         actual[pick] += 1
         return pick
 
