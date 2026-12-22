@@ -1,5 +1,11 @@
 """Regression scenarios for the generated offline pages."""
 
+import csv
+import json
+from pathlib import Path
+import subprocess
+import sys
+
 
 def check_study(p, folder, origin, qs, check_options, errors):
     p.select_option("#chapter", label=qs[18]["chapters"][0])
@@ -112,3 +118,105 @@ def check_study(p, folder, origin, qs, check_options, errors):
     p.evaluate("localStorage.clear();sessionStorage.clear()")
     p.reload()
     print("两题抽一、未答确认与统计、考试与练习续答、跨标签页记录和异常恢复通过")
+
+
+def check_legacy(p, src, html):
+    note = '逗号,"引号"\n下一行'
+    p.fill("#dBody textarea.note", note)
+    qid = p.locator("#dBody textarea.note").get_attribute("data-note")
+    p.locator("#dBody .opt").first.click()
+    assert p.input_value("#dBody textarea.note") == note
+    p.click("#tabPaper")
+    assert p.is_enabled("#exportPaper")
+    p.select_option("#exportFmt", "csv")
+    with p.expect_download() as download:
+        p.click("#exportPaper")
+    path = html.with_suffix(".csv")
+    download.value.save_as(path)
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    assert [len(r) for r in rows] == [10, 10, 10]
+    assert rows[0][-1] == "出处" and rows[1][-1] == "§1.1"
+    assert rows[int(qid)][-2] == note
+
+    def load_bank(bank):
+        src.write_text(json.dumps(bank), encoding="utf8")
+        subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).resolve().parents[1] / "scripts/legacy.py"),
+                str(src),
+                str(html),
+            ],
+            check=True,
+        )
+        p.reload()
+
+    original = json.loads(src.read_text("utf8"))
+    p.evaluate("""()=>{
+        const key=Object.keys(localStorage).find(k=>k.startsWith('quizbank_v2:original-order:'));
+        const stale=JSON.parse(localStorage.getItem(key));
+        delete stale.bankHash; stale.v=3;
+        localStorage.setItem('quizbank_v1:original-order',JSON.stringify(stale))
+    }""")
+    original["questions"][0].update(q="新试卷", ans=1, exp="B 正确")
+    load_bank(original)
+    assert p.is_enabled("#submitPaper") and p.is_disabled("#exportPaper")
+    assert p.inner_text("#stAnswered") == "0" and p.inner_text("#stScore") == "—"
+    assert p.evaluate("!!localStorage.getItem('quizbank_v1:original-order')")
+    assert (
+        p.evaluate(
+            "Object.keys(localStorage).filter(k=>k.startsWith('quizbank_v2:original-order:')).length"
+        )
+        == 2
+    )
+
+    single = {
+        "id": 1,
+        "q": "保持条件",
+        "type": "short",
+        "points": [{"text": "稳定", "accept": ["稳定"]}],
+    }
+    load_bank({"questions": [single]})
+    p.fill("#pq-1 textarea.short", "保持不变")
+    p.click("#submitPaper")
+    assert p.inner_text("#stWrong") == "1" and p.inner_text("#pScore") == "0"
+    for value in (100, 0, 100):
+        p.click("#pq-1 input[data-self]")
+        assert (
+            p.inner_text("#pScore") == str(value)
+            and p.inner_text("#stScore") == f"{value}%"
+        )
+        assert p.inner_text("#stWrong") == str(int(value == 0))
+        assert p.inner_text("#stAnswered") == "1"
+    p.reload()
+    assert p.inner_text("#stScore") == "100%" and p.inner_text("#wrongBadge") == "0"
+    assert "未覆盖" not in p.inner_text("#pq-1 .fb")
+    p.click("#tabDrill")
+    p.fill("#dBody textarea.short", "维持原状")
+    p.click("#dSubmit")
+    assert p.inner_text("#stScore") == "50%" and p.inner_text("#stWrong") == "1"
+    p.click("#dFb input[data-self]")
+    assert p.inner_text("#stAnswered") == "2" and p.inner_text("#stScore") == "100%"
+    assert p.inner_text("#stWrong") == "0"
+    p.click("#tabPaper")
+    p.click("#pq-1 input[data-self]")
+    assert p.inner_text("#stScore") == "50%" and p.inner_text("#stWrong") == "1"
+
+    def state():
+        return p.evaluate("""()=>{
+           const k=Object.keys(localStorage).find(k=>k.startsWith("quizbank_v2:")&&!k.startsWith("quizbank_v2:original-order:"));
+           return JSON.parse(localStorage.getItem(k))
+        }""")
+
+    s = state()
+    assert s["lastAnswers"]["1"]["answer"]["text"] == "维持原状"
+    assert s["stats"]["scoreSum"] == 0 and s["rec"]["1"]["streak"] == 1
+    p.click("#pq-1 input[data-self]")
+    s = state()
+    assert s["rec"]["1"]["mastered"] and s["rec"]["1"]["attempts"] == 2
+    assert s["stats"]["scoreSum"] == 100
+    single["q"] = "另一套同名题库"
+    load_bank({"questions": [single]})
+    assert p.is_enabled("#submitPaper") and p.inner_text("#stAnswered") == "0"
+    print("兼容版交卷前限制、CSV 回读、题库隔离、笔记和多次自评统计通过")

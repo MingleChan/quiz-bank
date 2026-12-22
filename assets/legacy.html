@@ -290,7 +290,9 @@
   BANK.forEach(function(q){q.topic=q.topic||"其他";});
   var TYPE_NAME={single:"单选",multi:"多选",blank:"填空",calc:"计算",short:"简答"};
   var LETTERS="ABCDEFGH";
-  var KEY="quizbank_v1:"+(META.key||"default");
+  // Unversioned v1 records have no proof of which questions they belong to.
+  // Leave them intact for the original file, never guess from question numbers.
+  var KEY="quizbank_v2:"+(META.key||"default")+":"+META.bankHash;
 
   function byId(id){for(var i=0;i<BANK.length;i++) if(BANK[i].id===id) return BANK[i];return null;}
   function $(id){return document.getElementById(id);}
@@ -314,7 +316,7 @@
     return true;
   }
   function defaultState(){
-    return {v:3,view:"paper",rec:{},paperNo:0,paper:null,onlyWrong:false,
+    return {v:4,bankHash:META.bankHash,view:"paper",rec:{},paperNo:0,paper:null,onlyWrong:false,
       favorites:{},notes:{},topicFilter:"",
       prefs:{expanded:true,font:"m",timer:true},
       lastAnswers:{},stats:{answered:0,scoreSum:0,timeMs:0,timed:0}};
@@ -322,19 +324,17 @@
   function load(){
     try{
       var raw=localStorage.getItem(KEY); if(!raw) return defaultState();
-      var d=JSON.parse(raw); if(!d||(d.v!==1&&d.v!==2&&d.v!==3)) return defaultState();
-      var legacy=d.v<3;
+      var d=JSON.parse(raw); if(!d||d.v!==4||d.bankHash!==META.bankHash) return defaultState();
       var s=defaultState();
       s.view=d.view==="drill"?"drill":"paper";
       s.rec=d.rec||{};
       s.paperNo=d.paperNo||0;
-      s.paper=(d.v>=2&&validPaper(d.paper))?d.paper:null;
+      s.paper=validPaper(d.paper)?d.paper:null;
       s.onlyWrong=!!d.onlyWrong;
       s.favorites=d.favorites||{};
       s.notes=d.notes||{};
       s.topicFilter=d.topicFilter||"";
       s.prefs=Object.assign({expanded:true,font:"m",timer:true},d.prefs||{});
-      if(legacy) s.prefs.expanded=true;
       s.lastAnswers=d.lastAnswers||{};
       // Older sessions stored displayed positions. Translate once before rendering.
       if(s.paper) s.paper.ids.forEach(function(id){
@@ -354,7 +354,7 @@
       return s;
     }catch(e){return defaultState();}
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast("无法保存进度，请检查浏览器存储设置");}}
   function rec(id){
     if(!S.rec[id]) S.rec[id]={seen:0,right:0,wrong:0,streak:0,mastered:false,timeMs:0,attempts:0,lastScore:null};
     var r=S.rec[id];
@@ -367,6 +367,25 @@
     var r=rec(id); r.seen++; r.attempts++; r.lastScore=score;
     if(score>=0.999){ r.right++; r.streak++; if(r.streak>=2) r.mastered=true; }
     else { r.wrong++; r.streak=0; r.mastered=false; }
+    if(byId(id).type==="short"){
+      r.scores=r.scores||[];
+      return r.scores.push(score)-1;
+    }
+  }
+  // Self-assessment replaces exactly one attempt, including when reviewing
+  // an older answer. Elapsed time, seen and attempts must stay unchanged.
+  function reviseShort(id,attempt,answer,score){
+    var r=rec(id);
+    if(!r.scores||!Number.isInteger(attempt)||attempt<0||attempt>=r.scores.length) return;
+    r.scores[attempt]=score;
+    r.right=r.scores.filter(function(value){return value>=0.999;}).length;
+    r.wrong=r.scores.length-r.right;
+    r.streak=0;
+    for(var i=r.scores.length-1;i>=0&&r.scores[i]>=0.999;i--) r.streak++;
+    r.mastered=r.streak>=2;
+    r.lastScore=r.scores[r.scores.length-1];
+    if(attempt===r.scores.length-1) S.lastAnswers[id]={answer:clone(answer),order:null,score:score};
+    renderWrongPanel(); updateHeader();
   }
   function isFav(id){return !!S.favorites[id];}
   function toggleFav(id){ if(isFav(id)) delete S.favorites[id]; else S.favorites[id]=true; save(); }
@@ -491,7 +510,7 @@
       q.points.forEach(function(pt,i){ var w=pt.weight||1; total+=w; if(hits[i]) auto+=w; if((a.self||[]).indexOf(i)>=0) selfW+=w; });
       var got=Math.min(total,auto+ (selfW?Math.min(selfW,total-auto):0));
       var score=total?got/total:0;
-      return {score:score,ok:score>=0.8,auto:auto,selfW:selfW,total:total,hits:hits,missing:q.points.map(function(pt,i){return hits[i]?null:i;}).filter(function(x){return x!=null;})};
+      return {score:score,ok:score>=0.8,auto:auto,selfW:selfW,total:total,hits:hits,missing:q.points.map(function(pt,i){return hits[i]||(a.self||[]).includes(i)?null:i;}).filter(function(x){return x!=null;})};
     }
     return {score:0};
   }
@@ -531,6 +550,8 @@
     updatePaperStats();
     renderNav();
     $("submitPaper").disabled=p.submitted;
+    $("exportPaper").disabled=!p.submitted;
+    $("exportPaper").title=p.submitted?"导出答题情况":"交卷后可导出答案与解析";
     $("submitPaper").textContent=p.submitted?"已提交":"提交试卷";
     $("filterFull").textContent=p.filterFull?"显示全部":"只看错题/部分分";
   }
@@ -639,8 +660,8 @@
       if(missing&&missing.length) h.push('<div class="line note">未覆盖：'+missing.map(function(i){return "第"+(i+1)+"点";}).join("、")+'</div>');
       if(!empty){
         var openIdx=[];
-        pts.forEach(function(pt,i){ if(!hits[i] && selfArr.indexOf(i)<0) openIdx.push(i); });
-        if(openIdx.length) h.push('<div class="selfcheck"><div class="hint">补点：你实际写了、但关键词没命中的要点，勾上后重新计分。</div>'+openIdx.map(function(i){return '<label><input type="checkbox" data-self="'+i+'"> '+esc(pts[i].text)+'</label>';}).join("")+'</div>');
+        pts.forEach(function(pt,i){ if(!hits[i]) openIdx.push(i); });
+        if(openIdx.length) h.push('<div class="selfcheck"><div class="hint">勾选实际写到但关键词未命中的要点，取消勾选可撤回自评。</div>'+openIdx.map(function(i){return '<label><input type="checkbox" data-self="'+i+'"'+(selfArr.includes(i)?" checked":"")+'> '+esc(pts[i].text)+'</label>';}).join("")+'</div>');
       }
     }
     if(q.type==="short" && q.ref) h.push('<details class="ref" open><summary>参考答案</summary><div>'+esc(q.ref)+'</div></details>');
@@ -693,7 +714,10 @@
         var card=cb.closest(".q"), id=Number(card.dataset.id), q=byId(id);
         var i=Number(cb.dataset.self), a=p.answers[id]; a.self=a.self||[];
         var k=a.self.indexOf(i); if(k>=0) a.self.splice(k,1); else a.self.push(i);
+        var oldScore=paperScore();
         p.results[id]=grade(q,p.orders[id],a);
+        S.stats.scoreSum+=paperScore()-oldScore;
+        reviseShort(id,p.attempts[id],a,p.results[id].score);
         save(); renderPaper();
       });
     });
@@ -733,6 +757,7 @@
     var empty=0;
     p.ids.forEach(function(id){ if(!isAnswered(byId(id),p.answers[id])) empty++; });
     p.submitted=true;
+    p.attempts={};
     p.durationMs=Date.now()-(p.startedAt||Date.now());
     p.ids.forEach(function(id){
       p.results[id]=grade(byId(id),p.orders[id],p.answers[id]);
@@ -742,7 +767,7 @@
     var perQ=p.ids.length?Math.round(p.durationMs/p.ids.length):0;
     p.ids.forEach(function(id){
       var res=p.results[id], r=rec(id);
-      applyResult(id,res.score);
+      p.attempts[id]=applyResult(id,res.score);
       r.timeMs+=perQ;
     });
     S.stats.scoreSum+=paperScore();
@@ -809,7 +834,7 @@
         var k=e.answer.self.indexOf(i);
         if(k>=0) e.answer.self.splice(k,1); else e.answer.self.push(i);
         e.result=grade(q,e.order,e.answer);
-        S.lastAnswers[q.id]={answer:JSON.parse(JSON.stringify(e.answer)),order:e.order,score:e.result.score};
+        reviseShort(q.id,e.attempt,e.answer,e.result.score);
         save(); renderDrill();
       });
     });
@@ -817,17 +842,16 @@
 
   function bindDrillInputs(q,e){
     var root=$("dBody");
-    var note=root.querySelector("textarea.note");
-    if(note) note.addEventListener("input",function(){ setNote(q.id,note.value); });
     root.querySelectorAll(".opt").forEach(function(btn){
       btn.addEventListener("click",function(){
         if(drillAnswered) return;
         var pos=Number(btn.dataset.pos);
         if(q.type==="single") e.answer=pos;
         else {var arr=e.answer.slice();var k=arr.indexOf(pos);if(k>=0)arr.splice(k,1);else arr.push(pos);e.answer=arr;}
-        var body=questionInputs(q,e.order,e.answer,false);
-        root.innerHTML=(q.type==="blank"?"":'<p class="qtext">'+formatQText(q)+'</p>')+body;
-        bindDrillInputs(q,e);
+        root.querySelectorAll(".opt").forEach(function(option){
+          var idx=Number(option.dataset.pos);
+          option.classList.toggle("sel",q.type==="single"?e.answer===idx:e.answer.includes(idx));
+        });
       });
     });
     root.querySelectorAll("input[data-blank]").forEach(function(inp){inp.addEventListener("input",function(){e.answer[Number(inp.dataset.blank)]=inp.value;});});
@@ -841,7 +865,7 @@
     e.result=grade(q,e.order,e.answer);
     e.elapsed=Date.now()-(e.startedAt||Date.now());
     var r=rec(q.id);
-    applyResult(q.id,e.result.score);
+    e.attempt=applyResult(q.id,e.result.score);
     r.timeMs+=e.elapsed;
     S.stats.timeMs+=e.elapsed; S.stats.timed+=1;
     S.lastAnswers[q.id]={answer:JSON.parse(JSON.stringify(e.answer)),order:e.order,score:e.result.score};
@@ -918,6 +942,7 @@
   }
   function exportPaper(){
     var p=S.paper, fmt=$("exportFmt").value, notes=0;
+    if(!p||!p.submitted){toast("请先提交试卷");return;}
     var rows=p.ids.map(function(id,k){
       var q=byId(id), a=p.answers[id], res=p.results[id];
       if(noteOf(q.id)) notes++;
@@ -940,10 +965,14 @@
       content=md.join("\n");
     } else if(fmt==="csv"){
       ext="csv"; mime="text/csv;charset=utf-8";
-      var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';};
-      var csv=["题号","题型","知识点","题目","我的作答","得分","参考答案","解析","笔记"];
+      var q=function(v){
+        var text=String(v==null?"":v);
+        if(/^\s*[=+\-@]/.test(text)) text="'"+text;
+        return '"'+text.replace(/"/g,'""')+'"';
+      };
+      var csv=[["题号","题型","知识点","题目","我的作答","得分","参考答案","解析","笔记","出处"].map(q).join(",")];
       rows.forEach(function(r){
-        csv.push([r.k,TYPE_NAME[r.q.type],r.q.topic||"",displayQ(r.q),r.mine,(r.res?Math.round(r.res.score*100):0)+"%",r.ref,r.q.exp||"",r.note].map(q).join(","));
+        csv.push([r.k,TYPE_NAME[r.q.type],r.q.topic||"",displayQ(r.q),r.mine,(r.res?Math.round(r.res.score*100):0)+"%",r.ref,r.q.exp||"",r.note,r.q.type==="short"?"":r.q.ref||""].map(q).join(","));
       });
       content="\ufeff"+csv.join("\r\n");
     } else if(fmt==="anki"){

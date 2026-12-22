@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from browser_regression import check_study
+from browser_regression import check_study, check_legacy
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "output").resolve()
 qs = json.loads((folder / "data/questions.json").read_text("utf8"))
@@ -204,9 +204,15 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     p.reload()
     assert p.locator("#pq-1 .opt").all_text_contents() == ["Ayes", "Bno"]
     assert p.locator("#pq-2 .opt").all_text_contents() == ["Aone", "Btwo", "Cthree"]
+    assert p.is_disabled("#exportPaper")
+    p.evaluate(
+        "document.querySelector('#exportPaper').dispatchEvent(new Event('click'))"
+    )
+    assert "请先提交" in p.text_content("#toast")
     # Replay a prior shuffled session, including a selected first position.
     p.evaluate("""() => {
-      const key='quizbank_v1:original-order', s=JSON.parse(localStorage.getItem(key));
+      const key=Object.keys(localStorage).find(k=>k.startsWith('quizbank_v2:original-order:'));
+      const s=JSON.parse(localStorage.getItem(key));
       s.paper.orders={1:[1,0],2:[2,0,1]};
       s.paper.answers={1:0,2:[0,1]};
       localStorage.setItem(key,JSON.stringify(s));
@@ -217,7 +223,8 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     p.click("#submitPaper")
     assert p.locator("#pq-2 .scorebig").inner_text() == "100%"
     p.evaluate("""() => {
-      const key='quizbank_v1:original-order', s=JSON.parse(localStorage.getItem(key));
+      const key=Object.keys(localStorage).find(k=>k.startsWith('quizbank_v2:original-order:'));
+      const s=JSON.parse(localStorage.getItem(key));
       s.paper.orders[1]=[1,0]; s.paper.answers[1]=0;
       s.paper.results[1]={score:0,correct:1,chosen:0};
       s.lastAnswers[1]={answer:0,order:[1,0],score:0};
@@ -236,6 +243,7 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     )
     assert p.locator("details.ref").count() == 1
     assert "出处§1.1" in p.locator("details.ref").text_content()
+    check_legacy(p, src, old)
     assert not errors, errors
-    print("章节与优先级联合筛选通过，兼容版原序、旧记录迁移和唯一出处通过")
+    print("章节与优先级联合筛选通过，兼容版原序、同版本乱序记录还原和唯一出处通过")
     browser.close()

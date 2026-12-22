@@ -23,6 +23,7 @@ questions.json 结构:
 - 计算题（type=calc）已移除，不再接受。
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -221,6 +222,8 @@ def main():
             fail("模板缺少占位符 " + ph)
 
     meta, questions, warnings = validate(load(args.bank))
+    canonical = json.dumps(questions, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    meta["bankHash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     def dumps(obj):
         return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
