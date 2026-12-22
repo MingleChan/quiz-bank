@@ -1,0 +1,360 @@
+"""Local extraction. A failed fragment never becomes admissible evidence."""
+
+import hashlib, re, shutil, subprocess, io
+from pathlib import Path
+from common import check, digest, read, save
+
+FORMATS = {
+    ".txt",
+    ".md",
+    ".markdown",
+    ".html",
+    ".htm",
+    ".docx",
+    ".pptx",
+    ".xlsx",
+    ".pdf",
+}
+
+
+def ocr(image):
+    if not shutil.which("tesseract"):
+        return ""
+    langs = subprocess.check_output(["tesseract", "--list-langs"], text=True).split()
+    names = "+".join(x for x in ("chi_sim", "chi_tra", "eng") if x in langs)
+    data = io.BytesIO()
+    image.save(data, "PNG")
+    return subprocess.run(
+        ["tesseract", "stdin", "stdout", "-l", names],
+        input=data.getvalue(),
+        capture_output=True,
+        timeout=60,
+    ).stdout.decode()
+
+
+def parse(path):
+    ext = path.suffix.lower()
+    blocks = []
+    headings = {}
+    pages = None
+
+    def head(level, title):
+        for i in list(headings):
+            if i >= level:
+                del headings[i]
+        headings[level] = title.strip()
+
+    def add(loc, text="", page=None, issue="", kind="paragraph"):
+        if not text.strip() and not issue:
+            return
+        if "\ufffd" in text:
+            issue = "疑似乱码"
+        for i in range(0, max(len(text), 1), 1800):
+            pos = loc + (
+                f" · 字符{i + 1}–{min(i + 1800, len(text))}" if len(text) > 1800 else ""
+            )
+            blocks.append(
+                dict(
+                    location=pos,
+                    chapter=" / ".join(headings.values()) or "正文",
+                    text=text[i : i + 1800],
+                    page=page,
+                    issue=issue,
+                    kind=kind,
+                )
+            )
+
+    def picture(loc, data, page=None):
+        from PIL import Image
+
+        try:
+            text = ocr(Image.open(io.BytesIO(data)))
+        except Exception:
+            text = ""
+        add(loc, text, page, "图片/OCR 待核对", "image")
+
+    if ext in (".md", ".markdown", ".txt"):
+        code = False
+        for n, t in enumerate(path.read_text("utf-8-sig").splitlines(), 1):
+            loc = f"L{n}"
+            if t.startswith(("~~~", "```")):
+                code = not code
+            if not code and (m := re.match(r"^(#{1,6})\s+(.+)", t)):
+                head(len(m[1]), m[2])
+                add(loc, t, kind="heading")
+            else:
+                if not code and "![" in t:
+                    add(loc + " 插图", issue="外部图像未加载")
+                if not code and t.count("|") >= 2:
+                    for col, val in enumerate(t.strip().strip("|").split("|"), 1):
+                        add(f"{loc} 表列{col}", val, kind="cell")
+                else:
+                    add(loc, t, kind="code" if code else "paragraph")
+    elif ext in (".html", ".htm"):
+        import lxml.html as html
+
+        doc = html.document_fromstring(path.read_text("utf-8-sig"))
+        for e in doc.xpath("//script|//style|//noscript|//iframe|//head"):
+            e.drop_tree()
+        for i, e in enumerate(doc.iter(), 1):
+            loc = f"块{i}"
+            if not isinstance(e.tag, str):
+                continue
+            if re.fullmatch("h[1-6]", e.tag):
+                head(int(e.tag[1]), e.text_content())
+            if e.tag in ("img", "svg", "canvas"):
+                add(loc, issue="图像未解析")
+            if e.tag in ("td", "th"):
+                loc += f" 表行{len(e.getparent().xpath('preceding-sibling::tr')) + 1}列{e.getparent().index(e) + 1}"
+            if e.tag in (
+                "p",
+                "pre",
+                "td",
+                "th",
+                "li",
+                "figcaption",
+                "h1",
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "h6",
+            ):
+                if not e.xpath(
+                    "ancestor::p|ancestor::li|ancestor::td|ancestor::th|ancestor::pre"
+                ):
+                    add(loc, e.text_content())
+            elif e.tag in (
+                "body",
+                "div",
+                "section",
+                "article",
+                "main",
+                "span",
+            ) and not e.xpath(
+                "ancestor::p|ancestor::li|ancestor::td|ancestor::th|ancestor::pre"
+            ):
+                add(loc, e.text or "")
+            if e.getparent() is not None and e.getparent().tag in (
+                "body",
+                "div",
+                "section",
+                "article",
+                "main",
+            ):
+                add(loc + " 后文", e.tail or "")
+    elif ext == ".docx":
+        from docx import Document
+        from docx.text.paragraph import Paragraph
+
+        doc = Document(path)
+        pn = tn = 0
+        for obj in doc.iter_inner_content():
+            if isinstance(obj, Paragraph):
+                pn += 1
+                if m := re.match(r"(Heading|标题)\s*(\d+)", obj.style.name or ""):
+                    head(int(m[2]), obj.text)
+                add(f"段{pn}", obj.text)
+                if obj._p.xpath('.//*[local-name()="oMath"]'):
+                    add(f"段{pn} 公式", issue="公式待核")
+                for j, b in enumerate(obj._p.xpath(".//a:blip"), 1):
+                    from docx.oxml.ns import qn
+
+                    rid = b.get(qn("r:embed"))
+                    if rid:
+                        picture(f"段{pn} 图{j}", doc.part.related_parts[rid].blob)
+                    else:
+                        add(f"段{pn} 图{j}", issue="外链未加载")
+            else:
+                tn += 1
+                for r, row in enumerate(obj.rows, 1):
+                    for c, cell in enumerate(row.cells, 1):
+                        add(f"表{tn} 行{r}列{c}", cell.text, kind="cell")
+    elif ext == ".pptx":
+        from pptx import Presentation
+        from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+        slides = Presentation(path).slides
+        pages = len(slides)
+
+        def shapes(items, prefix):
+            for j, s in enumerate(items, 1):
+                loc = f"{prefix} 对象{j}"
+                if s.has_table:
+                    for r, row in enumerate(s.table.rows, 1):
+                        for c, cell in enumerate(row.cells, 1):
+                            add(f"{loc} 表行{r}列{c}", cell.text, n, kind="cell")
+                elif s.has_text_frame:
+                    add(loc, s.text, n)
+                elif s.shape_type == MSO_SHAPE_TYPE.GROUP:
+                    shapes(s.shapes, loc)
+                elif s.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                    picture(loc, s.image.blob, n)
+                else:
+                    add(loc, "", n, "图形待核")
+
+        for n, slide in enumerate(slides, 1):
+            head(
+                1,
+                slide.shapes.title.text if slide.shapes.title is not None else "无标题",
+            )
+            shapes(slide.shapes, f"幻灯片{n}")
+    elif ext == ".xlsx":
+        import openpyxl
+
+        book = openpyxl.load_workbook(path, keep_links=False)
+        for sheet in book:
+            head(1, sheet.title)
+            for row in sheet.rows:
+                for cell in row:
+                    if cell.value is not None:
+                        add(
+                            f"{sheet.title}!{cell.coordinate}",
+                            str(cell.value),
+                            kind="cell",
+                        )
+            for j, img in enumerate(sheet._images, 1):
+                picture(f"{sheet.title} 图{j}", img._data())
+            if sheet._charts:
+                add(sheet.title, issue="图表待核")
+        book.close()
+    elif ext == ".pdf":
+        import pdfplumber
+
+        with pdfplumber.open(path) as pdf:
+            pages = len(pdf.pages)
+            for n, p in enumerate(pdf.pages, 1):
+                loc = f"物理页{n}"
+                try:
+                    t = p.extract_text() or ""
+                    if not t.strip():
+                        add(
+                            loc,
+                            ocr(p.to_image(resolution=200).original),
+                            n,
+                            "扫描或空页，OCR 待核",
+                        )
+                    else:
+                        for i, line in enumerate(t.splitlines(), 1):
+                            if re.match(r"^(第.{1,10}章|\d+(?:\.\d+)+\s)", line):
+                                head(1, line)
+                            add(f"{loc} 行{i}", line, n)
+                        if p.images:
+                            add(
+                                loc + " 插图",
+                                ocr(p.to_image(resolution=150).original),
+                                n,
+                                "图像区域待核",
+                            )
+                        for k, table in enumerate(p.extract_tables(), 1):
+                            for r, row in enumerate(table, 1):
+                                for c, v in enumerate(row, 1):
+                                    add(
+                                        f"{loc} 表{k} 行{r}列{c}",
+                                        v or "",
+                                        n,
+                                        "复杂表格待核" if v is None else "",
+                                        "cell",
+                                    )
+                except Exception as exc:
+                    add(loc, "", n, type(exc).__name__ + " 需人工核对")
+                p.close()
+    if not blocks:
+        add("全文", issue="无可提取内容")
+    return dict(pages=pages, blocks=blocks)
+
+
+def scan(work, inputs, include=(), exclude=(), pages=None, refresh=False):
+    paths = set()
+    for f in inputs:
+        check(f.exists(), f"找不到 {f}")
+        if f.is_dir():
+            paths.update(
+                x.resolve()
+                for x in f.rglob("*")
+                if x.is_file()
+                and x.suffix.lower() in FORMATS
+                and not x.is_symlink()
+                and work.resolve() not in x.resolve().parents
+            )
+        else:
+            check(f.suffix.lower() in FORMATS, f"不支持 {f}")
+            paths.add(f.resolve())
+    check(
+        paths and len({x.name for x in paths}) == len(paths),
+        "没有文档或存在同名文件，请重命名",
+    )
+    docs = []
+    sources = {}
+    if pages:
+        check(re.fullmatch(r"\d+(-\d+)?", pages), "页码格式 2-5")
+        lo, hi = int(pages.split("-")[0]), int(pages.split("-")[-1])
+        check(0 < lo <= hi, "页码无效")
+    for path in sorted(paths):
+        with path.open("rb") as f:
+            sha = hashlib.file_digest(f, "sha256").hexdigest()
+        cache = work / "cache" / (sha + path.suffix.lower() + ".json")
+        if cache.exists() and not refresh:
+            data = read(cache)
+        else:
+            try:
+                data = parse(path)
+            except Exception as exc:
+                data = dict(
+                    pages=None,
+                    blocks=[
+                        dict(
+                            location="全文",
+                            chapter="正文",
+                            page=None,
+                            text="",
+                            kind="file",
+                            issue=type(exc).__name__ + " 解析失败",
+                        )
+                    ],
+                )
+            if not any(b["issue"] for b in data["blocks"]):
+                save(cache, data)
+        if pages:
+            check(
+                data["pages"] and hi <= data["pages"], f"{path.name} 无物理页或页码越界"
+            )
+        match = re.search(
+            r"(?i)(?:版本\s*[:：]?\s*|\bv)(\d+(?:\.\d+)+)",
+            path.stem + " " + " ".join(b["text"] for b in data["blocks"][:3]),
+        )
+        doc = dict(
+            file=path.name,
+            sha256=sha,
+            pages=data["pages"],
+            version=match[1] if match else "",
+        )
+        docs.append(doc)
+        for b in data["blocks"]:
+            if pages and not lo <= b["page"] <= hi:
+                continue
+            if include and not any(x in b["chapter"] for x in include):
+                continue
+            if any(x in b["chapter"] for x in exclude):
+                continue
+            s = dict(**b, file=path.name, version=doc["version"])
+            sid = "S" + digest(s)[:20]
+            check(sid not in sources, "定位冲突 " + sid)
+            sources[sid] = dict(id=sid, **s)
+    check(
+        sources
+        and all(any(x in b["chapter"] for b in sources.values()) for x in include),
+        "未找到指定章节或范围为空",
+    )
+    save(work / "sources.json", sources)
+    save(
+        work / "manifest.json",
+        dict(
+            documents=docs,
+            include=include,
+            exclude=exclude,
+            pages=pages,
+            source_hash=digest(sources),
+        ),
+    )
+    return sources

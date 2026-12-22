@@ -1,0 +1,20 @@
+language: zh-CN
+generation:
+  mode: auto
+  total_questions: null
+  single_choice_ratio: 0.6
+  multiple_choice_ratio: 0.4
+  min_options: 4
+  max_options: 5
+difficulty: {easy: 0.3, medium: 0.5, hard: 0.2}
+coverage: {P0: 1.0, P1: 1.0, P2: 0.9, P3: 0.5}
+weights: {P0: 8, P1: 4, P2: 2, P3: 1}
+quality:
+  require_source: true
+  require_original_quote: true
+  require_option_explanation: true
+  require_answer_review: true
+  allow_external_knowledge: false
+  max_retries: 3
+scoring: {multiple_choice_mode: strict}
+output: {excel: true, markdown: true, html: true, json: true, quality_report: true, coverage_report: true}
