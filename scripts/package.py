@@ -40,7 +40,7 @@ def main():
     sums = []
 
     def pack(name, items):
-        target = a.dest / (name + "-v1.0.0.zip")
+        target = a.dest / (name + "-v1.0.1.zip")
         with ZipFile(target, "w", compression=ZIP_DEFLATED) as z:
             for path, rel in items:
                 check(not path.is_symlink(), str(path))

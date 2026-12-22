@@ -40,35 +40,49 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     assert p.locator("#nav button").count() == 30
     assert not p.locator(".feedback,blockquote,.explanation").count()
     assert not p.evaluate("document.documentElement.scrollWidth>innerWidth")
-    # Pick by displayed text, never by original letter or by page-internal key.
-    orders = []
+
+    def check_options(q):
+        letters = list("ABCDEF"[: len(q["options"])])
+        assert p.locator(".opt b").all_text_contents() == letters
+        assert p.locator(".opt span:first-of-type").all_text_contents() == [
+            o["text"] for o in q["options"]
+        ]
+
     for i, q in enumerate(qs):
         p.locator("#nav button").nth(i).click()
-        texts = p.locator(".opt span").all_text_contents()
-        assert texts != [o["text"] for o in q["options"]]
-        order = [next(o for o in q["options"] if o["text"] == t) for t in texts]
-        orders.append(order)
-        for j, o in enumerate(order):
-            if o["id"] in q["answer"]:
-                p.locator(".opt").nth(j).click()
+        check_options(q)
+        for letter in q["key"]:
+            p.locator(".opt").nth("ABCDEF".index(letter)).click()
         assert not p.locator(".feedback,blockquote").count()
     p.click("#submit")
     assert "100.0" in p.inner_text("#title")
-    for i, (q, order) in enumerate(zip(qs, orders)):
+    for i, q in enumerate(qs):
         p.locator("#nav button").nth(i).click()
-        expected = "".join(
-            "ABCDEF"[j] for j, o in enumerate(order) if o["id"] in q["answer"]
-        )
-        assert "正确答案　" + expected in p.text_content(".feedback")
-        for j, o in enumerate(order):
+        check_options(q)
+        assert "正确答案　" + q["key"] + "　" in p.text_content(".feedback")
+        assert q["explanation"] in p.text_content(".feedback")
+        for j, o in enumerate(q["options"]):
             exp = p.locator(".explanation").nth(j)
+            letter = "ABCDEF"[j]
+            assert exp.locator("b").inner_text() == letter + " · " + (
+                "正确" if letter in q["key"] else "错误"
+            )
             assert o["explanation"] in exp.text_content()
             for e in o["evidence"]:
                 assert (
                     e["quote"] in exp.text_content()
                     and e["source"] in exp.text_content()
                 )
-    print("30 道乱序题、120 项解析与证据一致")
+    p.click("#start")
+    stems = []
+    for i in range(len(qs)):
+        p.locator("#nav button").nth(i).click()
+        stem = p.text_content("h2")
+        stems.append(stem)
+        check_options(next(q for q in qs if q["stem"] == stem))
+    assert sorted(stems) == sorted(q["stem"] for q in qs)
+    assert stems != [q["stem"] for q in qs]
+    print("30 道题固定原序，随机组卷、120 项解析与证据一致")
     for q in [qs[2], qs[4]]:
         for n in range(5):
             for picks in itertools.combinations("ABCD", n):
@@ -90,12 +104,14 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     p.click("#start")
     assert p.locator("#nav button").count() == 1
     p.click("#star")
+    check_options(qs[2])
     p.locator(".opt").filter(has_text="只修改旁带").click()
     p.click("#submit")
     assert "得分 0%" in p.inner_text(".feedback")
     p.select_option("#pool", "wrong")
     p.select_option("#score", "partial")
     p.click("#start")
+    check_options(qs[2])
     p.locator(".opt").filter(has_text="只修改旁带").click()
     p.click("#submit")
     assert "得分 33%" in p.inner_text(".feedback")
@@ -144,6 +160,7 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
     src.write_text(
         json.dumps(
             {
+                "meta": {"key": "original-order"},
                 "questions": [
                     {
                         "id": 1,
@@ -152,8 +169,17 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
                         "q": "test",
                         "ans": 0,
                         "ref": "§1.1",
-                    }
-                ]
+                        "exp": "A yes 正确，B no 错误",
+                    },
+                    {
+                        "id": 2,
+                        "type": "multi",
+                        "opts": ["one", "two", "three"],
+                        "q": "select",
+                        "ans": [0, 2],
+                        "exp": "A 和 C 正确",
+                    },
+                ],
             }
         ),
         encoding="utf8",
@@ -173,9 +199,40 @@ with sync_playwright() as api, tempfile.TemporaryDirectory() as tmp:
         lambda route: route.fulfill(path=old, content_type="text/html; charset=utf-8"),
     )
     p.reload()
+    assert p.locator("#pq-1 .opt").all_text_contents() == ["Ayes", "Bno"]
+    assert p.locator("#pq-2 .opt").all_text_contents() == ["Aone", "Btwo", "Cthree"]
+    # Replay a prior shuffled session, including a selected first position.
+    p.evaluate("""() => {
+      const key='quizbank_v1:original-order', s=JSON.parse(localStorage.getItem(key));
+      s.paper.orders={1:[1,0],2:[2,0,1]};
+      s.paper.answers={1:0,2:[0,1]};
+      localStorage.setItem(key,JSON.stringify(s));
+    }""")
+    p.reload()
+    assert p.locator("#pq-1 .opt.sel").all_text_contents() == ["Bno"]
+    assert p.locator("#pq-2 .opt.sel").all_text_contents() == ["Aone", "Cthree"]
     p.click("#submitPaper")
+    assert p.locator("#pq-2 .scorebig").inner_text() == "100%"
+    p.evaluate("""() => {
+      const key='quizbank_v1:original-order', s=JSON.parse(localStorage.getItem(key));
+      s.paper.orders[1]=[1,0]; s.paper.answers[1]=0;
+      s.paper.results[1]={score:0,correct:1,chosen:0};
+      s.lastAnswers[1]={answer:0,order:[1,0],score:0};
+      localStorage.setItem(key,JSON.stringify(s));
+    }""")
+    p.reload()
+    assert "正确答案：A. yes" in p.text_content("#pq-1 .fb")
+    assert "A yes 正确，B no 错误" in p.text_content("#pq-1 .fb")
+    p.click("#openWrong")
+    assert "我的作答：B. no" in p.text_content("#modalBody")
+    p.click("#closeModal")
+    p.click("#tabDrill")
+    assert p.locator("#drillView .opt").all_text_contents() in (
+        ["Ayes", "Bno"],
+        ["Aone", "Btwo", "Cthree"],
+    )
     assert p.locator("details.ref").count() == 1
     assert "出处§1.1" in p.locator("details.ref").text_content()
     assert not errors, errors
-    print("章节与优先级联合筛选通过，兼容入口交卷后显示唯一出处")
+    print("章节与优先级联合筛选通过，兼容版原序、旧记录迁移和唯一出处通过")
     browser.close()

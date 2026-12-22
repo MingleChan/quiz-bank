@@ -1,6 +1,6 @@
 # 智能考点提取与考试题库生成器
 
-**exam-question-generator · v1.0.0**　把一份或多份本地资料变成可核查的选择题、模拟试卷、Excel 和单文件刷题页。默认使用中文。原文、逐项判据、推导与审核状态分别保存。
+**exam-question-generator · v1.0.1**　把一份或多份本地资料变成可核查的选择题、模拟试卷、Excel 和单文件刷题页。默认使用中文。原文、逐项判据、推导与审核状态分别保存。
 
 Codex 等支持 SKILL.md 的 Agent 负责语义提取、命题、复核、补题与最终判断。Python 负责本地读取、规划、原句匹配、审核对照和导出。无需模型 API 密钥或额外付费服务。脚本没有文档上传逻辑。使用云端 Agent 前仍须确认单位允许在该宿主中处理材料。
 
@@ -12,7 +12,7 @@ Codex 等支持 SKILL.md 的 Agent 负责语义提取、命题、复核、补题
 
 ```bash
 mkdir -p "$HOME/.agents/skills"
-python3 -m zipfile -e exam-question-generator-v1.0.0.zip "$HOME/.agents/skills"
+python3 -m zipfile -e exam-question-generator-v1.0.1.zip "$HOME/.agents/skills"
 cd "$HOME/.agents/skills/exam-question-generator"
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -24,7 +24,7 @@ python3 -m venv .venv
 ```powershell
 $Skills = Join-Path $HOME ".agents\skills"
 New-Item -ItemType Directory -Force -Path $Skills | Out-Null
-Expand-Archive -LiteralPath .\exam-question-generator-v1.0.0.zip -DestinationPath $Skills
+Expand-Archive -LiteralPath .\exam-question-generator-v1.0.1.zip -DestinationPath $Skills
 Set-Location (Join-Path $Skills "exam-question-generator")
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -94,7 +94,7 @@ scan 可指定多个路径、--include 标题、--exclude 标题、--pages 2-6�
 
 01 考点清单、02 考试题库.xlsx、03 模拟试卷、04 标准答案及原文出处、05 离线刷题系统.html、06 考点覆盖率报告、07 题目质量审查报告、08 文档解析完整性报告和 data 下五份 JSON。Excel 可从总览右侧链接切换表，溯源表一行对应一个选项的一处依据。覆盖率只涵盖识别并确认的有效考点。
 
-解压示例包，打开 05 文件即可练习。可按章节、考点、难度、优先级、错题或收藏组合筛选。调整后点“随机组卷并开始”。整卷交卷后通过题号回看，逐题练习提交当前题后看解析。选项位置随组卷变化，显示字母可能不同于纸质答案。错题连续两次全对移出。掌握度按考点累计满分次数及作答次数。学习记录在本机浏览器保存，导入同版本记录将替换当前记录；换设备或更换文件位置前先导出。若策略禁止本地存储，请使用手工导入导出。
+解压示例包，打开 05 文件即可练习。可按章节、考点、难度、优先级、错题或收藏组合筛选。调整后点“随机组卷并开始”。整卷交卷后通过题号回看，逐题练习提交当前题后看解析。随机组卷只改变抽到的题目及题序。每道题的选项始终按题库原序排列，字母与试卷、答案册、Excel 和解析一致。错题连续两次全对移出。掌握度按考点累计满分次数及作答次数。学习记录在本机浏览器保存，导入同版本记录将替换当前记录；换设备或更换文件位置前先导出。若策略禁止本地存储，请使用手工导入导出。
 
 仅需兼容原版混合题型时运行 `python scripts/legacy.py old.json practice.html`。保留原版零基答案下标、填空、简答、判断、笔记与比例计分，ref 在选择题表示出处，在简答题表示参考答案。此入口不执行正式题库审核。见 [上游差异及授权](THIRD_PARTY_NOTICES.md)。
 

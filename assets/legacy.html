@@ -307,7 +307,9 @@
     if(!p.orders||!p.answers||!p.results||p.submitted==null) return false;
     for(var i=0;i<p.ids.length;i++){
       var id=p.ids[i];
-      if(!byId(id)||!p.orders[id]||!p.answers[id]) return false;
+      var q=byId(id);
+      if(!q || !(id in p.answers)) return false;
+      if(q.opts && !validOrder(q,p.orders[id])) return false;
     }
     return true;
   }
@@ -334,6 +336,20 @@
       s.prefs=Object.assign({expanded:true,font:"m",timer:true},d.prefs||{});
       if(legacy) s.prefs.expanded=true;
       s.lastAnswers=d.lastAnswers||{};
+      // Older sessions stored displayed positions. Translate once before rendering.
+      if(s.paper) s.paper.ids.forEach(function(id){
+        var p=s.paper,q=byId(id);
+        if(!q.opts) return;
+        p.answers[id]=originalAnswer(q,p.orders[id],p.answers[id]);
+        p.orders[id]=orderFor(q);
+        if(p.submitted) p.results[id]=grade(q,p.orders[id],p.answers[id]);
+      });
+      BANK.forEach(function(q){
+        var last=s.lastAnswers[q.id];
+        if(!last || !q.opts || !validOrder(q,last.order)) return;
+        last.answer=originalAnswer(q,last.order,last.answer);
+        last.order=orderFor(q);
+      });
       s.stats=Object.assign({answered:0,scoreSum:0,timeMs:0,timed:0},d.stats||{});
       return s;
     }catch(e){return defaultState();}
@@ -384,13 +400,17 @@
   }
 
   function orderFor(q){
-    if(!q.opts) return null;
-    var base=[]; for(var i=0;i<q.opts.length;i++) base.push(i);
-    var out=shuffle(base.slice());
-    if(out.length>1 && out.every(function(v,i){return v===i;})) out.push(out.shift());
-    return out;
+    return q.opts ? q.opts.map(function(_,i){return i;}) : null;
   }
-  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function validOrder(q,order){
+    return Array.isArray(order) && order.length===q.opts.length &&
+      q.opts.every(function(_,i){return order.includes(i);});
+  }
+  function originalAnswer(q,order,answer){
+    if(answer==null) return emptyAnswer(q);
+    if(q.type==="single") return order[answer];
+    return answer.map(function(pos){return order[pos];});
+  }
   function correctSet(q,order){
     if(q.type==="multi") return q.ans.map(function(i){return order.indexOf(i);});
     return [order.indexOf(q.ans)];
@@ -544,7 +564,7 @@
         var cls="opt";
         if(a!=null&&(q.type==="single"?a===pos:a.indexOf(pos)>=0)) cls+=" sel";
         if(disabled&&corr.indexOf(pos)>=0) cls+=" correct";
-        else if(disabled&&a&&(q.type==="single"?a===pos:a.indexOf(pos)>=0)&&corr.indexOf(pos)<0) cls+=" wrong";
+        else if(disabled&&a!=null&&(q.type==="single"?a===pos:a.indexOf(pos)>=0)&&corr.indexOf(pos)<0) cls+=" wrong";
         h.push('<button type="button" class="'+cls+'" data-pos="'+pos+'"'+d+'><span class="l">'+LETTERS[pos]+'</span><span>'+esc(q.opts[orig])+'</span></button>');
       });
       return '<div class="opts" data-id="'+q.id+'">'+h.join("")+'</div>';
@@ -1062,7 +1082,7 @@
   var h1=document.querySelector("h1");
   if(h1) h1.textContent=(META.title||"刷题练习")+" · 刷题练习";
   var sub=document.querySelector(".sub");
-  if(sub) sub.textContent="题库 "+BANK.length+" 题 · 整套试卷 / 逐题闯关 · 选项随机打乱 · 错题自动加频";
+  if(sub) sub.textContent="题库 "+BANK.length+" 题 · 整套试卷 / 逐题闯关 · 选项保持原序 · 错题自动加频";
   if(!S.paper||!S.paper.ids) newPaper();
   applyView();
   updateHeader();

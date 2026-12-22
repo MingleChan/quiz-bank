@@ -88,7 +88,7 @@ blockquote{background:var(--bg);margin:8px 0;padding:12px 16px;border-left:3px s
 const $=id=>document.getElementById(id), data=JSON.parse($('bank').textContent), bank=data.questions;
 const key='study:1:'+data.key;
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
-function shuffle(items){
+function shuffleQuestions(items){
  const a=items.slice();
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
  if(a.length>1&&a.every((x,i)=>x===items[i]))a.push(a.shift());
@@ -152,8 +152,8 @@ function start(random){
  if(!list.length||!Number.isInteger(n)||n<1||n>list.length){$('message').textContent='当前匹配 '+list.length+' 题，请调整筛选或数量。';return}
  if(session.some(s=>!s.done&&s.picks.length)&&!confirm('放弃尚未提交的作答并重新组卷？'))return;
  $('message').textContent='';
- if(random)list=shuffle(list);
- session=list.slice(0,n).map(q=>({q,order:shuffle(q.options),picks:[],done:false}));
+ if(random)list=shuffleQuestions(list);
+ session=list.slice(0,n).map(q=>({q,picks:[],done:false}));
  index=0;rule=$('score').value;drill=$('mode').value==='drill';startTime=Date.now();elapsed=null;
  if(innerWidth<=760)$('settings').open=false;
  render()
@@ -173,10 +173,10 @@ function submit(){
  persist();render()
 }
 function result(s){
- const q=s.q,letters=s.order.map((o,i)=>q.answer.includes(o.id)?'ABCDEF'[i]:'').join('');
+ const q=s.q,letters=q.options.map((o,i)=>q.answer.includes(o.id)?'ABCDEF'[i]:'').join('');
  let html='<div class="feedback '+(s.score===1?'good':'bad')+'"><b>正确答案　'+letters+'　·　得分 '+Math.round(s.score*100)+'%</b><p>'+esc(q.explanation)+'</p></div>';
  html+='<p class="dim">'+esc(q.names.join(' · '))+'　'+esc(q.chapters.join(' / '))+'</p>';
- s.order.forEach((o,i)=>{
+ q.options.forEach((o,i)=>{
   html+='<div class="explanation"><b>'+'ABCDEF'[i]+' · '+(q.answer.includes(o.id)?'正确':'错误')+'</b>　'+esc(o.explanation)+'<details><summary>查看原文依据</summary>';
   for(const e of o.evidence){
    const r=data.sources[e.source];
@@ -199,7 +199,7 @@ function render(){
  $('nav').innerHTML=session.map((t,i)=>'<button class="'+(t.done?(t.score===1?'good':'bad'):t.picks.length?'active':'')+(index===i?' current':'')+'">'+(i+1)+'</button>').join('');
  [...$('nav').children].forEach((b,i)=>b.onclick=()=>move(i));
  let h='<div class="flex"><span class="tag">'+q.kind+'</span><span class="dim">'+q.level+'　'+q.priority+'　'+esc(q.id)+'</span><button class="push" id="star">'+(r.star?'★ 已收藏':'☆ 收藏')+'</button></div><h2>'+esc(q.stem)+'</h2>';
- s.order.forEach((o,i)=>{
+ q.options.forEach((o,i)=>{
   const picked=s.picks.includes(o.id),ok=q.answer.includes(o.id);
   h+='<button class="opt '+(s.done?(ok?'good':picked?'bad':''):picked?'chosen':'')+'" aria-pressed="'+picked+'" '+(s.done?'disabled':'')+'><b>'+'ABCDEF'[i]+'</b><span>'+esc(o.text)+'</span>'+(picked?'<span class="push">✓</span>':'')+'</button>'
  });
@@ -213,7 +213,7 @@ function render(){
  const note=document.querySelector('textarea');note.value=r.note;note.oninput=()=>{r.note=note.value;persist()};
  $('star').onclick=()=>{r.star=!r.star;persist();render()};
  document.querySelectorAll('.opt').forEach((b,i)=>b.onclick=()=>{
-  const id=s.order[i].id;
+  const id=q.options[i].id;
   if(s.done)return;
   s.picks=q.type==='single'?[id]:s.picks.includes(id)?s.picks.filter(v=>v!==id):s.picks.concat(id);
   render()
